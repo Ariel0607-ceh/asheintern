@@ -158,3 +158,17 @@ Generate the PDF on demand from the student's attendance and daily activities ov
 **Problems and fixes.** The API tests caught an ambiguous attendance date sort and shared Passport state between app instances. Fixed both and reran the suite. Browser tests signed in as each role at 360, 768 and 1440 px respectively, checked role-specific controls and verified the SOP screen fit each viewport. The production build and nine automated tests passed. Live Neon, provider-backed Blob transfers and hosted Vercel routing still require verification with configured services. The tests did not modify a live database.
 
 **Next step.** Await the owner's OK before Phase 5 polish.
+
+## 9. Shift screen polish — 11 December 2026
+
+**Request.** Refine surfaces and controls, preserve the citron wordmark and glass hover finish, and test phone, tablet and desktop layouts with reduced motion.
+
+**Changes and reasons.** Improved the contrast of the signed-in heading, grouped section navigation above a divider, bounded account forms, and gave editable fields clearer spacing. Added a consistent keyboard focus ring and subtle press feedback. Glass highlights respond to a fine pointer, while reduced motion keeps the highlight and disables transitions. Install instructions scroll inside their dialog on short screens.
+
+**Files touched.** `src/workspace.css`, `src/style.css` and this journey entry.
+
+**How to test.** Run `npm run build` and `npm test`. Sign in, open SOP library, and use Tab to focus the selected section. On desktop, hover the same control. Enable reduced motion and repeat. Verify that labels and controls fit at 360, 768 and 1440 px.
+
+**Problems and fixes.** The PC check found a selected-state background that covered the glass reflection. Changed it to set only the background colour. The final build passed. All nine automated tests passed during the phase. Browser checks passed for a student at 360 px, an academic supervisor at 768 px and an internship supervisor at 1440 px. Checked the citron wordmark, focus outline, reduced-motion transition duration and horizontal overflow on each, plus the glass highlight on desktop. Phone and tablet checks used browser emulation.
+
+**Next step.** Await approval before Phase 6 review.

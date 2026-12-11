@@ -1,7 +1,12 @@
 .workspace {
   padding-block: 2rem 5rem;
   color: var(--navy);
+  --surface-shadow: 0 2px 4px #111a3708, 0 8px 24px #111a3708;
 }
+.workspace > .spread {color:var(--navy);gap:1rem;align-items:baseline}
+.workspace > .spread button {flex-shrink:0}
+.workspace > [role="alert"]:empty {margin:0}
+.workspace > [role="alert"]:not(:empty) {border-inline-start:3px solid #a32938;padding:.5rem 1rem}
 .workspace h1 {
   font-size: clamp(2rem, 5vw, 3.5rem);
   overflow-wrap: anywhere;
@@ -18,7 +23,12 @@
   justify-content: flex-start;
   margin-top: 1.5rem;
   flex-wrap: wrap;
+  border-bottom:1px solid var(--line);
+  padding-bottom:.75rem;
+  gap:.35rem;
 }
+.workspace nav button {border-color:transparent;font-weight:600}
+.workspace nav [aria-pressed="true"] {--fill:#263657;--glint:#ffffff30}
 .workspace button,
 .workspace input,
 .workspace select,
@@ -30,7 +40,7 @@
 }
 .workspace nav [aria-pressed="true"],
 .clock-panel {
-  background: var(--navy);
+  background-color: var(--navy);
   color: white;
 }
 .workspace .paper,
@@ -39,6 +49,30 @@
   padding: clamp(1rem, 3vw, 2rem);
   border: 1px solid var(--line);
   border-radius: 12px;
+  box-shadow:var(--surface-shadow);
+}
+.workspace .paper {background:white}
+.workspace > .paper:has(> form:only-child) {max-width:40rem}
+.workspace .paper h3 + form {margin-top:.85rem}
+.workspace label {font-weight:600}
+.workspace :is(input,select,textarea) {line-height:1.45;font-family:inherit;font-size:1rem;font-weight:400}
+.workspace textarea {min-height:6rem;resize:vertical}
+.workspace article:last-child {border-bottom:0}
+.workspace article > button + button {margin-inline-start:.4rem}
+.workspace :is(button,summary) {touch-action:manipulation}
+.workspace :is(button,summary):focus-visible {outline:2px solid var(--navy);outline-offset:3px}
+.workspace .clock-panel :focus-visible {outline:2px solid var(--citron);outline-offset:3px}
+.workspace button:disabled {opacity:.65;cursor:wait}
+@media(hover:hover) and (pointer:fine){
+  .workspace :is(button:not(.glass),summary):hover {
+    background:linear-gradient(120deg,#ffffffcc,transparent 55%),#e9edf3;
+    color:var(--navy);
+    box-shadow:inset 0 0 0 1px #111a371c;
+  }
+}
+@media(prefers-reduced-motion:no-preference){
+  .workspace :is(button:not(.glass),summary){transition:background-color 140ms,box-shadow 140ms,transform 100ms cubic-bezier(.23,1,.32,1)}
+  .workspace button:active:not(:disabled){transform:scale(.985)}
 }
 .workspace label,
 .workspace form {
