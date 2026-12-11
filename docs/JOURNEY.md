@@ -114,3 +114,17 @@ Generate the PDF on demand from the student's attendance and daily activities ov
 **Problems and fixes.** The earlier preview used static text for several apparent controls and had large unused areas beside short lines. The revised composition groups related actions and makes the sample controls operable.
 
 **Next step.** Review the revised Phase 2 preview before beginning the landing page.
+
+## 6. Glass hover finish — 11 December 2026
+
+**Request.** Give the interactive controls a glass hover effect while keeping Shift’s colours.
+
+**Change and rationale.** Added a translucent tint, directional reflection, inset edge and local blur to hovered controls. The primary action retains its citron fill. Activity rows and secondary controls use a cool tint. Touch press and keyboard focus receive a static highlight.
+
+**Files touched.** `docs/design/shift-responsive.html`, `DESIGN.md` and this journey entry.
+
+**How to test.** Hover Check out, an activity row and Add activity. Open the activity form and move across its inputs and actions. Tab through the controls to see focus outlines. On touch, press an action to see the highlight.
+
+**Problems and fixes.** Blur alone is hard to see on the journal’s white surface. The reflection and rim make the finish visible there and when a browser lacks backdrop-filter support.
+
+**Next step.** Await the owner’s Phase 3 approval.
