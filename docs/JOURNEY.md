@@ -128,3 +128,17 @@ Generate the PDF on demand from the student's attendance and daily activities ov
 **Problems and fixes.** Blur alone is hard to see on the journal’s white surface. The reflection and rim make the finish visible there and when a browser lacks backdrop-filter support.
 
 **Next step.** Await the owner’s Phase 3 approval.
+
+## 7. Public landing page — 11 December 2026
+
+**Request.** Build the responsive Phase 3 landing page in Shift, keep the glass hover effects, and set the AsheIntern wordmark in citron.
+
+**Change and rationale.** Built the React, Vite and Tailwind entry point. The hero lets visitors explore a fictional student day across attendance, activities and logbook views. The role descriptions explain who records work, who can review it and who maintains the SOPs. Edited the copy to use the same everyday terms as the proposal. A shared text wordmark uses #DDF962 in the header and footer. Login and sign-up lead to public availability messages until the account implementation phase.
+
+**Files touched.** Root build manifest, lockfile, Vite configuration, ignore rules, HTML entry and design guide. Added the page and styles in `src/`, install manifest, two icons, offline page, service worker and crawler rules in `public/`, and cache-behaviour tests in `tests/`. Updated this journey.
+
+**How to test.** Run `npm ci`, `npm run build`, `npm test` and `npm run preview`. Open the printed local address. Try the three sample views, Roles, Log in, Create student account and Install app. The install control uses the native browser prompt where available and offers instructions otherwise. After the worker activates, disconnect and reload to see the offline page.
+
+**Problems and fixes.** Adjusted desktop heading size after the first render split “check-in” across two lines. The production build and both worker tests passed. Browser checks covered 360, 390, 768, 1024 and 1440 px widths. The design skill’s template checker flagged differences including heading scale, container margins and section heights, and its separate layout checker could not locate Chrome. Independent browser renders verified overflow and the sample controls. Public previews contain fictional records. Authenticated role-denial checks require Phase 4. Physical-device installation remains unverified.
+
+**Next step.** Await the owner’s OK before starting Phase 4.

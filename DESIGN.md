@@ -2,6 +2,8 @@
 
 Approved direction B, 11 December 2026. On the student’s Today screen, the first glance should answer two questions. When did I check in? What can I do next? The midnight clock panel pairs the server-recorded time with one citron action. Activities sit on a white reading surface alongside or below it. On supervisor screens the student and their records take priority.
 
+The AsheIntern wordmark uses Citron (#DDF962) on Midnight. Keep it as replaceable text in the public masthead and footer.
+
 See [the interactive student screen](docs/design/shift-responsive.html) and [the original direction comparison](docs/design/style-explorer.html). Both use fictional records. The interactive preview focuses on attendance and activity controls. Sample edits last until the page reloads.
 
 ### Today composition and feedback
