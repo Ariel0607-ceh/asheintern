@@ -72,3 +72,31 @@ Generate the PDF on demand from the student's attendance and daily activities ov
 **Problems and fixes.** The original academic menu omitted the SOP reader. The confirmed rule above supersedes it. The repository contains planning documents only, so build, automated test and runtime role checks are unavailable in this phase.
 
 **Next step.** Await explicit approval for Phase 2, then present three design directions for selection.
+
+## 3. Phase 2 design comparison — 11 December 2026
+
+**Request.** Use oil-ui to show three directions side by side and pause for selection.
+
+**Change and rationale.** Fieldnotes organizes the day like a journal, Shift puts the check-out action first, and Weekview places the day within the working week. All three use the same fictional student attendance and activity records so layout and typography can be compared directly.
+
+**Files touched.** This entry and the files in `docs/design/` — three HTML mockups, their manifest, the offline HTML comparison and a side-by-side PNG.
+
+**How to test.** Open `docs/design/style-explorer.html` locally and compare the three 360 px student screens. Each shows the same check-in, status, action and two activities.
+
+**Problems and fixes.** Browser rendering reported no horizontal overflow, missing images or console errors. These static previews cover a single signed-in state.
+
+**Next step.** Wait for the owner's choice before defining the selected design system.
+
+## 4. Shift design approved — 11 December 2026
+
+**Request.** Adopt direction B, define colours, type and components, verify the layout across device sizes and commit Phase 2.
+
+**Change and rationale.** Defined the Midnight and Citron palette, Inter type scale, clock and action hierarchy, role-specific components, feedback and accessibility rules. The student screen stacks on phones and places attendance beside daily activities from 768 px. The desktop workspace caps at 1152 px so record titles and durations remain easy to associate.
+
+**Files touched.** Added `DESIGN.md` and `docs/design/shift-responsive.html`. Appended this entry to `docs/JOURNEY.md`.
+
+**How to test.** Open the responsive preview and resize through 360 × 800, 640 × 360, 768 × 1024, 1024 × 768 and 1440 × 900. All five browser renders passed checks for horizontal overflow, console errors and failed images.
+
+**Problems and fixes.** The original selection mockup had a phone-width cap. A separate responsive preview preserves the comparison and demonstrates tablet and desktop layouts. Physical-device and cross-browser checks remain for implementation. Application builds, automated tests and role-access checks require the application phase.
+
+**Next step.** Wait for the owner's OK before starting Phase 3.

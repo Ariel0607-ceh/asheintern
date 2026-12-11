@@ -1,0 +1,66 @@
+# AsheIntern · Shift
+
+Approved direction B, 11 December 2026. On the student’s Today screen, the first glance should answer two questions. When did I check in? What can I do next? The midnight clock panel pairs the server-recorded time with one citron action. Activities sit on a white reading surface alongside or below it. On supervisor screens the student and their records take priority.
+
+See [the responsive student screen](docs/design/shift-responsive.html) and [the original direction comparison](docs/design/style-explorer.html). Both use fictional records. The responsive preview illustrates the Today layout in a checked-in state.
+
+## Colour
+
+| Token | Value | Use |
+| --- | --- | --- |
+| Midnight | `#111A37` | Masthead, attendance panel and high-emphasis text on light surfaces |
+| Citron | `#DDF962` | Primary action with Midnight text. Also the small status marker on Midnight. Reserve the largest area of citron for the next action. |
+| Paper | `#FFFFFF` | Reading surface, inputs and primary text on Midnight |
+| Slate | `#525C72` | Secondary text and input boundaries on Paper |
+| Mist | `#C2CBE1` | Secondary text on Midnight and decorative timing marks |
+| Rule | `#DCE0E8` | Separators between records on Paper |
+
+Use `#A32938` for destructive actions and errors on Paper. Pair errors with a message and a field label. Use a two-pixel Midnight focus outline on light surfaces and Citron on dark surfaces, offset by three pixels. Indicate selection with text weight plus an underline or explicit state label. Preserve visible focus and current-page indicators in forced-colour mode.
+
+## Type and spacing
+
+Use Inter with Segoe UI, Arial and sans-serif fallbacks. Keep the app readable before any font download completes. Left-align labels and prose, right-align comparable durations, and use tabular numerals for time and hours.
+
+| Role | Size / line height | Weight |
+| --- | --- | --- |
+| Attendance time | Fluid 64–88 px / 1 | 650, tracking −0.06 em. Keep AM/PM on the same baseline at 20 px. |
+| Page title | 28–40 px / 1.15 | 700 |
+| Section title and wordmark | 22–24 px / 1.2 | 700 |
+| Body, input, primary action | 16 px / 1.5 | 400 body, 600–700 controls |
+| Navigation, field label, metadata | 13–14 px / 1.4 | 500–600 |
+
+Use rem units for text and permit browser text enlargement. Use 4, 8, 12, 16, 24, 32 and 48 px spacing steps. Cap long SOP and privacy text at 68ch. Keep the AsheIntern text wordmark replaceable within the masthead.
+
+## Layout across devices
+
+Breakpoints use available CSS viewport width. A narrow PC window gets the same usable layout as a phone. Keep reading and keyboard order consistent across orientations.
+
+| Available width | Today layout | Other pages |
+| --- | --- | --- |
+| Below 640 px, including 360 px phones | Single column, 16 px outer gutters. Masthead → clock and full-width action → activities → navigation. | Stack form fields, attachment details and row actions. Show each attendance record as a labelled group. |
+| 640–767 px, including landscape phones | One column with 24 px gutters. Short screens scroll vertically. | Keep labels and controls together. Let navigation wrap and long titles break across lines. |
+| 768–1023 px, including tablets | Two columns, 5:7 ratio and 24 px gap. Attendance sits left, activity rows right. | Pair related fields when both fit. Use a single column for the SOP reader and authentication forms. |
+| 1024 px and above, including PCs | Two columns, 32 px gap and at least 32 px gutters. Center the work area and cap its width at 1152 px. | Use aligned columns for record lists, a bounded reading column for SOPs and a 28rem form for login and invitations. |
+
+Use fluid tracks with zero minimum width, wrapping input groups and intrinsic image sizes. In record lists, preserve dates, status, duration and available actions when converting a table into labelled rows. Keep navigation in normal flow with safe-area padding. Allow dialogs to scroll within the visible viewport when a phone keyboard opens. Long filenames, matric numbers and student names must wrap without pushing actions off-screen.
+
+## Components and states
+
+| Component | Presentation and behaviour |
+| --- | --- |
+| Masthead and navigation | Wordmark at the leading edge and role label at the trailing edge. Use labelled links, group destinations by role and mark the current one visually and with `aria-current`. All active roles can open the SOP reader. |
+| Attendance panel | Show the Kuala Lumpur date, explicit student-selected status and server time. Use a short decorative tick rule beneath the time. Before check-in show “Check in”. After success show the recorded time and “Check out”. After check-out show both times. For absence or leave with no clock event, display “No check-in recorded”. |
+| Buttons and links | Use a 7 px radius and 48 px minimum height for the primary action. Secondary actions use Midnight text on Paper. Give interactive targets at least 44 × 44 px of space. Use visible hover, pressed and keyboard-focus states. During a save, show a short progress label and prevent duplicate submission. |
+| Activity and attendance lists | Give the title space to wrap and keep the duration or time aligned at the trailing edge. Separate records with one thin rule. Label corrected records “Edited” on authorized supervisor views. Supervisors see read-only record details. |
+| Forms and status selection | Place persistent labels above controls and validation beneath the affected field. Offer Present, Late, Absent and Leave as explicit choices. Preserve form values on recoverable errors. Delete confirmation names the affected record, with a distinct destructive action. |
+| SOPs and attachments | Search and category precede the SOP list. Readers see title, steps and permitted attachments. The internship supervisor also sees authoring actions. For uploads show filename, progress, completion or a specific retryable error. Scale photos within their container. |
+| Logbook and invitations | Place the date range beside or above “Generate PDF”. Show the download when ready. Show an invitation’s expiry with “Copy invite link”, then give copy confirmation. Use normal labelled fields for acceptance and password entry. |
+| Account and supervisor lists | Lead with the student or account name. Show newest sign-ups first in the company directory. Label the deactivation action with its consequence. Keep supervisor student selection and the selected student's records clearly associated. |
+| Public pages and installation | Carry the same masthead, type and action hierarchy onto the landing page. Explain the three roles, provide login and student sign-up, and use the approved privacy and install entry points. On iPhone use readable Add to Home Screen instructions. |
+| Feedback and offline | Provide inline errors and a polite live region for save, upload and copy feedback. Empty activity lists offer “Add activity” to the student. Offline, show a public reconnection message. Keep private data out of the service worker cache. |
+
+Keep motion local to the action that triggered it. Use 120–160 ms colour or opacity transitions and disable nonessential transitions under reduced-motion preferences. Restore focus after a dialog closes. Expose progress and errors as text for assistive technology.
+
+## Verification
+
+Open the responsive preview at 360 × 800, 640 × 360, 768 × 1024, 1024 × 768 and 1440 × 900. Check the column transition, visibility of the clock and action, row alignment and absence of horizontal scrolling. For implementation, repeat with 200% text enlargement, keyboard-only navigation, long record names, mobile keyboards, iOS Safari and Android Chrome. Test page permissions and API access when each role’s screens exist.

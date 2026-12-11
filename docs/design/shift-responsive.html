@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shift responsive preview · AsheIntern</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:#161e38;font-family:"Inter","Segoe UI",Arial,sans-serif}
+body{max-width:520px;margin:auto}
+header{padding:22px 22px 20px;display:flex;align-items:center;justify-content:space-between;background:#111a37;color:white;border-bottom:1px solid #3a425b}
+.brand{font-weight:750;letter-spacing:-1.1px;font-size:22px}
+.role{font-size:12px;color:#d7dfef}
+.clock{background:#111a37;color:white;padding:24px 22px 21px}
+.date,.time,.meta,.activity,.row{display:flex;align-items:center;justify-content:space-between}
+.date{font-size:13px;color:#e1e5ed}
+.status{font-size:12px;letter-spacing:.3px;display:inline-flex;gap:6px;align-items:center}
+.status:before{content:"";background:#ddf962;width:7px;height:7px;border-radius:50%}
+.time{justify-content:flex-start;align-items:baseline;gap:9px;margin:0 0 14px;line-height:.96}
+.time strong{font-size:clamp(68px,23vw,88px);letter-spacing:-6px;font-weight:650;font-variant-numeric:tabular-nums}
+.time span{color:#c2cbe1;font-weight:600;font-size:20px}
+.clock h1{font-size:14px;letter-spacing:.1px;font-weight:500;color:#c2cbe1;margin:28px 0 4px}
+.rule{height:11px;background:repeating-linear-gradient(90deg,#8995b2 0px,#8995b2 1px,transparent 1px,transparent 9px);border-top:1px solid #7883a0;margin-bottom:20px}
+button{display:flex;width:100%;justify-content:space-between;align-items:center;border:0;border-radius:7px;padding:13px 15px;background:#ddf962;color:#172000;font:700 16px/1.1 inherit;font-family:inherit;font-size:16px;font-weight:700;min-height:45px}
+button span{font-size:20px;line-height:1}
+.activity{padding:22px 22px 8px}
+h2{font-size:22px;letter-spacing:-1px;line-height:1.1;margin:0}
+.add{font-weight:600;font-size:13px;color:#334471}
+.rows{padding:0 22px}
+.row{padding:15px 0;border-bottom:1px solid #dce0e8;gap:10px;font-size:14px;font-weight:550}
+.row small{font-size:13px;color:#525c72;font-weight:500}
+nav{display:flex;justify-content:space-between;padding:20px 22px;color:#626a7e;font-size:12px}
+nav strong{color:#172344}
+body{max-width:none;font-size:1rem}
+header,main,nav{padding-inline:max(1rem,calc((100% - 72rem)/2))}
+header{min-height:64px;gap:16px}
+main{padding-block:16px}
+main>section{min-width:0}
+.clock{border-radius:8px;align-self:start}
+.activity{gap:12px;flex-wrap:wrap}
+.add,nav span,nav strong{min-height:44px;display:inline-flex;align-items:center}
+.rows .row{align-items:baseline;overflow-wrap:anywhere}.row small{flex:none}
+nav{border-top:1px solid #dce0e8;gap:8px;flex-wrap:wrap;padding-block:4px max(4px,env(safe-area-inset-bottom))}
+nav strong{border-bottom:2px solid #111a37}
+.clock h1{font-size:1rem}.time strong{font-size:clamp(4rem,12vw,5.5rem);letter-spacing:-.06em}
+button{font:700 1rem/1.25 Inter,"Segoe UI",Arial,sans-serif;min-height:48px}
+@media(min-width:640px){header,main,nav{padding-inline:max(1.5rem,calc((100% - 72rem)/2))}main{padding-block:24px}.clock{max-width:44rem}.activity,.rows{padding-inline:0}}
+@media(min-width:768px){main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px}.activity{padding-top:4px}nav{justify-content:flex-start;gap:28px}}
+@media(min-width:1024px){main{gap:32px;padding-block:32px}.clock{padding:32px}header,main,nav{padding-inline:max(2rem,calc((100% - 72rem)/2))}}</style>
+<header><span class="brand">AsheIntern</span><span class="role">Student workspace</span></header>
+<main><section class="clock"><div class="date"><span>Fri, 11 Dec 2026</span><span class="status">Present</span></div>
+<h1>Checked in at</h1><div class="time"><strong>8:42</strong><span>AM</span></div><div class="rule" aria-hidden="true"></div>
+<button type="button">Check out <span aria-hidden="true">→</span></button></section>
+<section><div class="activity"><h2>Daily activities</h2><span class="add">+ Add</span></div>
+<div class="rows"><div class="row">Reviewed order procedure <small>1 h</small></div><div class="row">Updated stock list <small>30 min</small></div></div></section></main>
+<nav aria-label="Student navigation"><strong>Today</strong><span>Attendance</span><span>SOPs</span><span>Logbook</span></nav>
+</html>

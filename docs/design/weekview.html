@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weekview · AsheIntern</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#241c1e;--red:#a3313e;--pink:#fae7e7;--rule:#e5dada}
+body{margin:0;color:var(--ink);background:#fff;font:15px/1.35 "Inter","Segoe UI",Arial,sans-serif}
+.screen{max-width:460px;margin:auto}
+header{height:52px;margin:0 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--ink)}
+.brand{font-weight:760;font-size:20px;letter-spacing:-1px}
+.role{font-size:12px;color:#574a4d}
+.calendar{padding:20px 18px 12px}
+.month{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+h1,h2,h3,p{margin:0}
+h1{font-weight:650;font-size:35px;letter-spacing:-1.9px;line-height:1}
+.year{font-weight:520;font-size:17px;color:var(--red);letter-spacing:-.3px}
+.week{display:grid;grid-template-columns:repeat(5,1fr);border-block:1px solid var(--rule)}
+.day{display:grid;justify-items:center;gap:1px;padding:8px 0}
+.day small{font-size:10px;font-weight:650;letter-spacing:.65px;text-transform:uppercase}
+.day b{font-size:26px;font-weight:530;letter-spacing:-1.6px;line-height:1.1;font-variant-numeric:tabular-nums}
+.chosen{background:var(--red);color:#fff}
+.attendance{margin:4px 18px 0;background:var(--pink);border-left:4px solid var(--red);padding:14px 14px 13px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.attendance h2{font-size:17px;font-weight:650;letter-spacing:-.55px}
+.status{color:#802637;font-size:12px;font-weight:650;display:flex;align-items:center;gap:5px}
+.status:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--red)}
+.time{margin-top:7px;font-size:13px;color:#55464a}
+.time strong{font-weight:660;color:var(--ink)}
+button{font:inherit;cursor:default}
+.checkout{margin-top:12px;background:var(--red);color:white;border:0;width:100%;height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 13px;font-size:14px;font-weight:650}
+.checkout span{font-size:20px;font-weight:450}
+.activities{margin:21px 18px 0}
+.activities h2{font-size:21px;line-height:1;letter-spacing:-1px}
+.add{border:0;background:none;color:var(--red);font-size:13px;font-weight:650;padding:3px 0}
+ul{padding:0;margin:12px 0 0;list-style:none;border-top:1px solid var(--ink)}
+li{min-height:42px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--rule);gap:8px;font-size:14px;font-weight:520;letter-spacing:-.2px}
+.duration{font-size:13px;white-space:nowrap;color:#66585c;font-variant-numeric:tabular-nums}
+nav{margin:19px 18px 0;border-top:1px solid var(--rule);display:flex;justify-content:space-between;align-items:center;min-height:44px;font-size:12px;color:#65595b}
+nav strong{color:var(--red);font-weight:680;text-decoration:underline;text-underline-offset:4px}
+</style>
+</head>
+<body>
+<main class="screen">
+<header><span class="brand">AsheIntern</span><span class="role">Student workspace</span></header>
+<section class="calendar" aria-label="Work week, 7 to 11 December 2026">
+<div class="month"><h1>December</h1><span class="year">2026</span></div>
+<div class="week">
+<div class="day"><small>Mon</small><b>7</b></div><div class="day"><small>Tue</small><b>8</b></div><div class="day"><small>Wed</small><b>9</b></div><div class="day"><small>Thu</small><b>10</b></div><div class="day chosen" aria-current="date"><small>Fri</small><b>11</b></div>
+</div></section>
+<section class="attendance"><div class="row"><h2>Attendance</h2><span class="status">Present</span></div>
+<p class="time">Checked in at <strong>8:42 AM</strong></p>
+<button class="checkout" type="button">Check out<span aria-hidden="true">→</span></button></section>
+<section class="activities"><div class="row"><h2>Daily activities</h2><button class="add" type="button">+ Add activity</button></div>
+<ul><li>Reviewed order procedure <span class="duration">1 h</span></li><li>Updated stock list <span class="duration">30 min</span></li></ul></section>
+<nav aria-label="Student workspace"><strong>My week</strong><span>SOP library</span><span>Logbook</span></nav>
+</main></body></html>

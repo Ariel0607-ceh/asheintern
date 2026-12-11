@@ -1,0 +1,10 @@
+{
+  "lang": "en",
+  "round": "AsheIntern Phase 2",
+  "nativeViewport": "360x640",
+  "candidates": [
+    {"source":"fieldnotes.html","name":"Fieldnotes","concept":"Read each day as a page in an internship journal.","traits":["Ruled activity list","Prominent date"]},
+    {"source":"shift.html","name":"Shift","concept":"Find the current check-in and the next attendance action at a glance.","traits":["High-contrast clock","Prominent check-out control"]},
+    {"source":"weekview.html","name":"Weekview","concept":"Place the selected day's work in the context of the week.","traits":["Week selector","Day-by-day review"]}
+  ]
+}
