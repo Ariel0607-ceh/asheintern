@@ -1,0 +1,74 @@
+# AsheIntern project journey
+
+## 1. Phase 1 planning draft — 11 December 2026
+
+**Request.** Plan the internship monitoring and SOP learning system from the proposal and build brief. The GitHub repository was empty at checkout.
+
+**Change and rationale.** Recorded the proposed pages, schema and source layout below so the student and both supervisors can review the access rules before implementation. The proposal defines the core roles and records. The build brief adds account management, invitations, uploads, audit history and installation.
+
+**Files touched.** `docs/JOURNEY.md`.
+
+### Pages and actions
+
+| Audience | Pages and access |
+| --- | --- |
+| Public | Landing page with the three roles, main features, replaceable text logo and login button. Login, student-only sign-up, academic invitation acceptance and draft privacy notice covering Malaysia’s PDPA. Install action with iPhone instructions and a public offline message. |
+| Student | Student menu. Own attendance with check-in, check-out, history, edit and delete. Own daily activities with add, view, edit, delete and photos. Searchable SOP library and reader. Own date-range logbook with PDF download. Academic supervisor invitation with a copyable link. |
+| Academic supervisor | Linked student list. Select a student to read attendance and daily activities, including permitted activity photos and edit indicators. |
+| Internship supervisor | Student list and read-only attendance and activity detail. SOP library, reader and create/edit/delete forms with attachments. All-user directory ordered newest first, with deactivation. |
+
+All three signed-in flows end with logout. The server checks the active account, role and record scope on every protected request, including attachment reads and PDF downloads.
+
+### Proposed PostgreSQL schema
+
+The five proposal tables use integer primary keys. References below are foreign keys unless a historical audit reference is specified.
+
+| Table | Fields and constraints |
+| --- | --- |
+| users | user_id, name, email (unique after normalization), password (library-generated hash), role (student, sv_academic, sv_internship), created_at, deactivated_at. Preserve deactivated users and their historical references. |
+| students | student_id, user_id (unique), academic_sv_id (nullable until acceptance), internship_sv_id, matric_no, programme, start_date, end_date. Validate supervisor roles and date order. |
+| attendance | attendance_id, student_id, date, check_in, check_out, status (Present, Late, Absent, Leave), optional remarks. Unique student/day. Server supplies Asia/Kuala_Lumpur date and time for clock actions. Record subsequent manual corrections in the audit trail. |
+| daily_activities | activity_id, student_id, date, title, description, hours_spent (decimal). Support multiple activities for one day. |
+| sop | sop_id, created_by (internship supervisor), title, category, content, updated_at. The proposal’s optional file is represented by related attachment rows. |
+| attachments | attachment_id, exactly one parent (sop_id or activity_id), uploader_id, storage kind, Blob pathname/private URL or external video URL, display name, media type, size and lifecycle state. Restrict activity media to photos. Deletion must support retried Blob cleanup after record removal. |
+| academic_invites | invite_id, student_id, intended email, unique token digest, expires_at, accepted_at, revoked_at. Accept once within 72 hours. Update the student link and consume the invitation in one transaction. Existing supervisors authenticate before linking. |
+| audit_log | audit_id, actor_id, student_id, record type, historical record ID, action, old value and event time. Preserve history after deletion. Exclude credentials and tokens. Use audit history for supervisor edit indicators. |
+| Auth and throttling storage | Use the selected auth library’s required session/account tables and shared rate-limit counters across Vercel Function instances. Final fields depend on the library. |
+
+Generate the PDF on demand from the student's attendance and daily activities over the inclusive date range. Keep file bytes in private Blob storage. Browser image processing caps the longest edge at 1920 px, strips location metadata and targets WebP below 500 KB from inputs up to 10 MB. SOP uploads also allow PDF up to 10 MB and MP4/WebM up to 50 MB or a video link. The API authorizes direct upload tokens by parent, role, type and size. The browser displays progress and errors.
+
+### Proposed folders
+
+| Path | Responsibility |
+| --- | --- |
+| src/pages/, src/components/ | React role screens, shared forms, upload progress and install controls. |
+| public/ | Manifest, icons, crawler directives, offline fallback and service worker. Cache public assets only. |
+| api/ | Vercel entry point for Express. |
+| server/auth/, server/routes/, server/services/ | Authentication, authorization, validated requests, parameterized data access, file lifecycle, audit events and PDF generation. |
+| db/migrations/, scripts/ | Versioned Neon schema and repeat-safe seed for the three initial accounts. |
+| tests/ | Role, ownership, invitation, private-file and offline checks. |
+| docs/ | Project proposal and append-only journey. Phase 2 records the selected design in DESIGN.md at the repository root. |
+
+**How to test.** Trace each of the three proposal flowcharts through the page table. Compare each core table with proposal section 5.2. At implementation time, exercise both page navigation and direct API calls with two unrelated students, a linked and an unlinked academic supervisor, the internship supervisor, an anonymous visitor and a deactivated account. Include private files, logbooks and session revocation. Test 360 px through desktop and inspect offline storage after logout.
+
+**Problems and fixes.** Open sign-up grants the student role SOP access under section 3.4. Confirm that exposure before finalizing the threat model. Also confirm how a first-time academic invite recipient proves identity and how attendance status is assigned. The empty repository has no build or role tests to run.
+
+**Next step.** Resolve these decisions, finalize the Phase 1 threat model and commit the phase. Phase 2 requires the user's OK.
+
+## 2. Phase 1 decisions and threat model — 11 December 2026
+
+**Request.** Finish and commit planning with the owner's three decisions, then wait for approval before design.
+
+**What changed and why.** The following decisions complete the page and schema plan above.
+
+1. Every active registered user can search and read SOPs and open their attachments, including academic supervisors. Add the SOP library and reader to the academic supervisor menu. The internship supervisor alone manages SOPs. Open student registration makes published SOPs accessible to anyone who registers.
+2. Possession of the WhatsApp link is sufficient for a new academic supervisor to set a password and accept. Existing academic supervisors sign in to the intended account before accepting. Acceptance consumes the single-use link and establishes the student relationship atomically. An existing account with an incompatible role cannot be converted by invitation.
+3. Students manually choose Present, Late, Absent or Leave on their own attendance. No lateness threshold applies. Allow empty clock times for absence or leave. Actual check-in and check-out actions use the server's Kuala Lumpur clock. Later edits and deletions retain audit history.
+
+**Files touched.** Added the original proposal at `docs/AsheIntern_Project_Details.docx`, completed this journey entry and added `asheintern-threat-model.md`. The threat model covers the planned application, private storage, offline behavior, invitations and deployment secrets.
+
+**How to test.** Review all three role flows against §3.4 and the updated SOP rule above. Compare the source and copied proposal by SHA-256. Check the staged diff for whitespace errors. With application code in place, test each role’s allowed and denied actions, including direct API requests and private files.
+
+**Problems and fixes.** The original academic menu omitted the SOP reader. The confirmed rule above supersedes it. The repository contains planning documents only, so build, automated test and runtime role checks are unavailable in this phase.
+
+**Next step.** Await explicit approval for Phase 2, then present three design directions for selection.
