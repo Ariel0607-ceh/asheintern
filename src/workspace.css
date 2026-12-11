@@ -1,0 +1,114 @@
+.workspace {
+  padding-block: 2rem 5rem;
+  color: var(--navy);
+}
+.workspace h1 {
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  overflow-wrap: anywhere;
+}
+.workspace h2 {
+  font-size: 2rem;
+  margin-top: 2rem;
+}
+.workspace h3 {
+  font-size: 1.2rem;
+  font-weight: 650;
+}
+.workspace nav {
+  justify-content: flex-start;
+  margin-top: 1.5rem;
+  flex-wrap: wrap;
+}
+.workspace button,
+.workspace input,
+.workspace select,
+.workspace textarea {
+  padding: 0.65rem 0.85rem;
+  border: 1px solid #8993a4;
+  border-radius: 7px;
+  min-height: 44px;
+}
+.workspace nav [aria-pressed="true"],
+.clock-panel {
+  background: var(--navy);
+  color: white;
+}
+.workspace .paper,
+.clock-panel {
+  margin-block: 1rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.workspace label,
+.workspace form {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.workspace form {
+  gap: 1rem;
+  max-width: 36rem;
+}
+.workspace label {
+  max-width: 36rem;
+}
+.workspace article {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.workspace p {
+  margin-block: 0.65rem;
+  white-space: pre-wrap;
+}
+.workspace select option {
+  color: var(--navy);
+  background: white;
+}
+.workspace .glass {
+  --fill: #d9dfeb;
+  --glint: white;
+}
+.workspace .button {
+  color: var(--navy);
+  --fill: #ddf962;
+}
+.recorded-time {
+  display: block;
+  font-size: clamp(3.5rem, 7vw, 5.5rem);
+  line-height: 1.1;
+  letter-spacing: -0.06em;
+  font-variant-numeric: tabular-nums;
+}
+.workspace a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.workspace input,
+.workspace textarea,
+.workspace select {
+  min-width: 0;
+  max-width: 100%;
+}
+.workspace summary {
+  padding: 0.7rem 0;
+  cursor: pointer;
+}
+@media (min-width: 768px) {
+  .workspace:has(.clock-panel) {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 1rem 1.5rem;
+  }
+  .workspace:has(.clock-panel) > * {
+    grid-column: 1/-1;
+  }
+  .workspace:has(.clock-panel) > .clock-panel {
+    grid-column: 1;
+    align-self: start;
+  }
+  .workspace:has(.clock-panel) > .clock-panel + .paper {
+    grid-column: 2;
+  }
+}

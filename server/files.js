@@ -1,0 +1,167 @@
+import express from "express";
+import { randomUUID } from "node:crypto";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { head, get, del } from "@vercel/blob";
+import { generateClientTokenFromReadWriteToken } from "@vercel/blob/client";
+import { z } from "zod";
+import { recordAccess } from "./access.js";
+
+const max = {
+  "image/webp": 10 * 1024 ** 2,
+  "application/pdf": 10 * 1024 ** 2,
+  "video/webm": 50 * 1024 ** 2,
+  "video/mp4": 50 * 1024 ** 2,
+};
+const reject = (status) => {
+  throw Object.assign(new Error(), { status });
+};
+export async function drainDeletes(db) {
+  const batch = await db.query(
+    "SELECT pathname FROM blob_deletions ORDER BY queued_at LIMIT 25",
+  );
+  for (const { pathname } of batch.rows) {
+    await del(pathname);
+    await db.query("DELETE FROM blob_deletions WHERE pathname=$1", [pathname]);
+  }
+}
+export function blobRoutes(db) {
+  const router = express.Router();
+  router.use("/:kind/:id", async (req, res, next) => {
+    const id = z.coerce.number().positive().int().parse(req.params.id);
+    if (req.params.kind === "sops") {
+      if (req.method !== "GET" && req.user.role !== "sv_internship")
+        reject(403);
+      if (
+        !(await db.query("SELECT 1 FROM sop WHERE sop_id=$1", [id])).rows.length
+      )
+        reject(404);
+      req.parent = "sop_id";
+    } else if (req.params.kind === "activities") {
+      const student = (
+        await db.query(
+          "SELECT s.* FROM students s JOIN daily_activities a USING(student_id) WHERE a.activity_id=$1",
+          [id],
+        )
+      ).rows[0];
+      const access = recordAccess(req.user, student);
+      if (access === "none" || (req.method !== "GET" && access !== "edit"))
+        reject(403);
+      req.parent = "activity_id";
+    } else reject(404);
+    req.parentId = id;
+    next();
+  });
+  const route = "/:kind/:id";
+  router.get(route, async (req, res) =>
+    res.json(
+      (
+        await db.query(
+          `SELECT attachment_id,filename,video_url FROM attachments WHERE ${req.parent}=$1 AND ready`,
+          [req.parentId],
+        )
+      ).rows,
+    ),
+  );
+  router.post(route + "/link", async (req, res) => {
+    const link = z.url({ protocol: /^https$/ }).parse(req.body.url);
+    if (req.parent !== "sop_id") reject(400);
+    await db.query(
+      "INSERT INTO attachments(sop_id,uploaded_by,video_url,filename,media_type,ready) VALUES($1,$2,$3,'Video link','text/uri-list',true)",
+      [req.parentId, req.user.user_id, link],
+    );
+    res.sendStatus(201);
+  });
+  router.post(route + "/grant", async (req, res) => {
+    const v = z
+      .object({
+        filename: z.string().min(1).max(250),
+        type: z.enum(Object.keys(max)),
+        size: z.number().int().positive(),
+      })
+      .parse(req.body);
+    if (
+      v.size > max[v.type] ||
+      (req.parent === "activity_id" && v.type !== "image/webp")
+    )
+      reject(400);
+    const pathname = "attachments/" + randomUUID();
+    const token = await generateClientTokenFromReadWriteToken({
+      pathname,
+      allowedContentTypes: [v.type],
+      maximumSizeInBytes: v.size,
+      validUntil: Date.now() + 300000,
+      allowOverwrite: false,
+      addRandomSuffix: false,
+    });
+    const row = (
+      await db.query(
+        `INSERT INTO attachments(${req.parent},uploaded_by,pathname,filename,media_type,size_bytes) VALUES($1,$2,$3,$4,$5,$6) RETURNING attachment_id`,
+        [req.parentId, req.user.user_id, pathname, v.filename, v.type, v.size],
+      )
+    ).rows[0];
+    res.json({ ...row, pathname, token });
+  });
+  router.post(route + "/:file/finish", async (req, res) => {
+    const row = (
+      await db.query(
+        `SELECT * FROM attachments WHERE attachment_id=$1 AND ${req.parent}=$2 AND uploaded_by=$3`,
+        [req.params.file, req.parentId, req.user.user_id],
+      )
+    ).rows[0];
+    if (!row) reject(404);
+    const info = await head(row.pathname);
+    if (
+      info.size !== Number(row.size_bytes) ||
+      info.contentType !== row.media_type
+    )
+      reject(400);
+    const sample = await get(row.pathname, {
+      access: "private",
+      headers: { Range: "bytes=0-15" },
+    });
+    if (!sample?.stream) reject(400);
+    const reader = sample.stream.getReader();
+    let prefix = Buffer.alloc(0);
+    try {
+      while (prefix.length < 16) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        prefix = Buffer.concat([
+          prefix,
+          Buffer.from(chunk.value).subarray(0, 16 - prefix.length),
+        ]);
+      }
+    } finally {
+      await reader.cancel();
+    }
+    const magic = prefix.toString("latin1");
+    const matches = {
+      "image/webp": magic.startsWith("RIFF") && magic.slice(8, 12) === "WEBP",
+      "video/mp4": magic.slice(4, 8) === "ftyp",
+      "video/webm": prefix.subarray(0, 4).toString("hex") === "1a45dfa3",
+      "application/pdf": magic.startsWith("%PDF-"),
+    };
+    if (!matches[row.media_type]) reject(400);
+    await db.query(
+      "UPDATE attachments SET ready=true,blob_url=$2 WHERE attachment_id=$1",
+      [row.attachment_id, info.url],
+    );
+    res.sendStatus(204);
+  });
+  router.get(route + "/:file", async (req, res) => {
+    const row = (
+      await db.query(
+        `SELECT * FROM attachments WHERE attachment_id=$1 AND ${req.parent}=$2 AND ready`,
+        [req.params.file, req.parentId],
+      )
+    ).rows[0];
+    if (!row?.pathname) reject(404);
+    const blob = await get(row.pathname, { access: "private" });
+    if (!blob?.stream) reject(404);
+    res.attachment(row.filename);
+    res.type(row.media_type);
+    await pipeline(Readable.fromWeb(blob.stream), res);
+  });
+  return router;
+}

@@ -1,0 +1,176 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { randomBytes } from "node:crypto";
+import { PGlite } from "@electric-sql/pglite";
+import request from "supertest";
+import bcrypt from "bcryptjs";
+import session from "express-session";
+import { createApp } from "../api/index.js";
+
+test("authenticated student and supervisor workflows on isolated PostgreSQL", async (t) => {
+  process.env.APP_ORIGIN = "http://localhost";
+  process.env.SESSION_SECRET = randomBytes(32).toString("hex");
+  const database = new PGlite();
+  t.after(() => database.close());
+  await database.exec(
+    await readFile(
+      new URL("../db/migrations/001_workspace.sql", import.meta.url),
+      "utf8",
+    ),
+  );
+  const db = {
+    query: async (sql, args) => {
+      const r = await database.query(sql, args);
+      return { ...r, rowCount: r.affectedRows || r.rows.length };
+    },
+    connect: async () => db,
+    release() {},
+  };
+  const app = createApp(db, new session.MemoryStore());
+  const agents = {};
+  const password = randomBytes(24).toString("hex"),
+    hash = await bcrypt.hash(password, 4);
+  for (const [i, role] of [
+    "sv_internship",
+    "sv_academic",
+    "student",
+    "student",
+    "sv_academic",
+  ].entries()) {
+    const email = "account" + i + "@example.test";
+    await db.query(
+      "INSERT INTO users(name,email,password_hash,role) VALUES($1,$2,$3,$4)",
+      [role, email, hash, role],
+    );
+    agents[i] = request.agent(app);
+    await agents[i]
+      .post("/api/login")
+      .set("Origin", process.env.APP_ORIGIN)
+      .send({ email, password })
+      .expect(200);
+  }
+  await database.exec(
+    "INSERT INTO students(user_id,academic_sv_id,internship_sv_id,matric_no,programme,start_date,end_date) VALUES(3,2,1,'T1','Test','2026-01-01','2026-12-31'),(4,5,1,'T2','Test','2026-01-01','2026-12-31')",
+  );
+  const [owner, academic, student, other, unlinked] = Object.values(agents);
+  const action = (agent, path, body, method = "post") =>
+    agent[method]("/api/" + path)
+      .set("Origin", process.env.APP_ORIGIN)
+      .send(body);
+  const base = "students/1/";
+  await request(app).get("/api/me").expect(401);
+  for (const agent of [other, unlinked])
+    await agent.get("/api/" + base + "attendance").expect(403);
+  for (const agent of [student, academic, owner])
+    await agent.get("/api/" + base + "attendance").expect(200);
+  for (const agent of [academic, owner])
+    await action(agent, base + "clock", {
+      action: "in",
+      status: "Late",
+    }).expect(403);
+  await action(student, base + "clock", {
+    action: "in",
+    status: "Late",
+  }).expect(204);
+  await action(student, base + "clock", {
+    action: "out",
+    status: "Late",
+  }).expect(204);
+  const entry = {
+    date: "2026-12-11",
+    title: "Order review",
+    description: "Read procedure",
+    hours_spent: 1,
+  };
+  await action(student, base + "activities", entry).expect(204);
+  await action(
+    student,
+    base + "activities/1",
+    { ...entry, hours_spent: 2 },
+    "put",
+  ).expect(204);
+  assert.equal(
+    (await academic.get("/api/" + base + "activities")).body[0].edited,
+    true,
+  );
+  await student
+    .get("/api/" + base + "logbook?from=2026-01-01&to=2026-12-31")
+    .expect("Content-Type", /pdf/)
+    .expect(200);
+  await academic.get("/api/" + base + "logbook").expect(403);
+  for (const agent of [student, academic]) {
+    await action(agent, "sops", {}).expect(403);
+    await agent.get("/api/users").expect(403);
+  }
+  await action(owner, "sops", {
+    title: "Orders",
+    category: "Admin",
+    content: "Check order",
+  }).expect(201);
+  for (const agent of [student, academic, owner])
+    await agent.get("/api/sops").expect(200);
+  await action(academic, "files/sops/1/grant", {}).expect(403);
+  await other.get("/api/files/activities/1").expect(403);
+  await action(owner, "files/sops/1/link", {
+    url: "https://example.test/video",
+  }).expect(201);
+  await action(owner, "files/sops/1/grant", {
+    filename: "large.pdf",
+    type: "application/pdf",
+    size: 11 * 1024 ** 2,
+  }).expect(400);
+  const registration = {
+    name: "Future student",
+    email: "new@example.test",
+    password,
+    matric_no: "T3",
+    programme: "Training",
+    start_date: "2026-12-01",
+    end_date: "2027-01-31",
+  };
+  await action(request(app), "signup", {
+    ...registration,
+    role: "sv_internship",
+  }).expect(400);
+  await action(request(app), "signup", registration).expect(201);
+  await action(request(app), "signup", registration).expect(409);
+  const fresh = await action(other, "students/2/invite", {
+    email: "new-academic@example.test",
+  }).expect(200);
+  await action(request(app), "accept", {
+    token: fresh.body.link.split("#")[1],
+    name: "New academic",
+    password,
+  }).expect(204);
+  const expired = await action(other, "students/2/invite", {
+    email: "expired@example.test",
+  }).expect(200);
+  await db.query(
+    "UPDATE academic_invites SET expires_at=now()-interval '1 hour' WHERE email='expired@example.test'",
+  );
+  await action(request(app), "accept", {
+    token: expired.body.link.split("#")[1],
+    name: "Expired",
+    password,
+  }).expect(410);
+  await action(student, base + "activities/1", {}, "delete").expect(204);
+  assert.equal(
+    (
+      await db.query(
+        "SELECT action FROM audit_log WHERE record_type='activities' ORDER BY audit_id",
+      )
+    ).rows.at(-1).action,
+    "delete",
+  );
+  const invite = await action(student, base + "invite", {
+    email: "account4@example.test",
+  }).expect(200);
+  const token = invite.body.link.split("#")[1];
+  await action(unlinked, "accept", { token }).expect(204);
+  await action(unlinked, "accept", { token }).expect(410);
+  await academic.get("/api/" + base + "attendance").expect(403);
+  await unlinked.get("/api/" + base + "attendance").expect(200);
+  await action(owner, "users/3/deactivate", {}).expect(204);
+  await student.get("/api/me").expect(401);
+});

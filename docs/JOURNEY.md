@@ -142,3 +142,19 @@ Generate the PDF on demand from the student's attendance and daily activities ov
 **Problems and fixes.** Adjusted desktop heading size after the first render split “check-in” across two lines. The production build and both worker tests passed. Browser checks covered 360, 390, 768, 1024 and 1440 px widths. The design skill’s template checker flagged differences including heading scale, container margins and section heights, and its separate layout checker could not locate Chrome. Independent browser renders verified overflow and the sample controls. Public previews contain fictional records. Authenticated role-denial checks require Phase 4. Physical-device installation remains unverified.
 
 **Next step.** Await the owner’s OK before starting Phase 4.
+
+## 8. Role-based internship workspace — 11 December 2026
+
+**Request.** Implement the app screens and functions using the Shift design, test each role and commit Phase 4.
+
+**What changed and why.** Connected student registration, password login, logout and the role-specific workspace to an Express API. The server uses PostgreSQL-backed Passport sessions, active-account checks and student ownership or supervisor assignment to authorize records. Students choose their own status, use server-timed clock actions, edit or delete records, log activities and download a date-range PDF. The API records old values on edits and deletes. A student can copy a single-use 72-hour invite. A new academic supervisor sets a password, while an existing supervisor signs in before accepting. All three roles can read SOPs. The company supervisor manages SOPs and can deactivate accounts from the newest-first directory.
+
+**Files touched.** Added the workspace, attachment controls and styles under `src/`, API entry point under `api/`, permission and file handlers under `server/`, the migration under `db/migrations/`, and migration/seed tooling under `scripts/`. Updated the frontend entry, dependency files and Vite setup. Added Vercel routing, an environment example, the draft privacy notice and permission/integration tests under `tests/`.
+
+**Uploads.** The browser resizes images to a maximum 1920 px, redraws them as WebP and uploads directly to private Blob storage. The API binds each grant to an authorized parent and enforces type and size limits. Finalization checks stored metadata and a file signature before the attachment becomes readable. Parent deletion queues file removal. SOPs also support HTTPS video links.
+
+**How to test.** Run `npm ci`, `npm test` and `npm run build`. The role suite uses disposable accounts and isolated PostgreSQL. For local use, populate the entries from `.env.example` in `.env.local` with the intended test database, a random session secret, the exact app origin, private Blob credentials and seed details. Run `node --env-file=.env.local scripts/setup.js --seed` once and start `npm run dev`. Sign in separately as each role. Try a second student and an unrelated academic account when checking record visibility. Review the privacy notice before publication.
+
+**Problems and fixes.** The API tests caught an ambiguous attendance date sort and shared Passport state between app instances. Fixed both and reran the suite. Browser tests signed in as each role at 360, 768 and 1440 px respectively, checked role-specific controls and verified the SOP screen fit each viewport. The production build and nine automated tests passed. Live Neon, provider-backed Blob transfers and hosted Vercel routing still require verification with configured services. The tests did not modify a live database.
+
+**Next step.** Await the owner's OK before Phase 5 polish.

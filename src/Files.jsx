@@ -1,0 +1,150 @@
+import React, { useEffect, useState } from "react";
+import { put } from "@vercel/blob/client";
+
+async function prepare(file, photosOnly) {
+  if (!file) throw Error("Choose a file.");
+  if (file.type.startsWith("image/")) {
+    if (file.size > 10 * 1024 ** 2) throw Error("Choose an image under 10 MB.");
+    const image = await createImageBitmap(file);
+    const scale = Math.min(1, 1920 / Math.max(image.width, image.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+    image.close();
+    for (const quality of [0.84, 0.7, 0.55, 0.4]) {
+      const blob = await new Promise((resolve) =>
+        canvas.toBlob(resolve, "image/webp", quality),
+      );
+      if (!blob || blob.type !== "image/webp")
+        throw Error("This browser could not convert the image to WebP.");
+      if (blob.size <= 500000 || quality === 0.4)
+        return new File([blob], file.name.replace(/\.[^.]*$/, "") + ".webp", {
+          type: "image/webp",
+        });
+    }
+  }
+  if (
+    photosOnly ||
+    !["application/pdf", "video/webm", "video/mp4"].includes(file.type)
+  )
+    throw Error("Unsupported file type.");
+  if (file.size > (file.type === "application/pdf" ? 10 : 50) * 1024 ** 2)
+    throw Error("File exceeds the size limit.");
+  return file;
+}
+export function Files({ api, kind, id, editable }) {
+  const [files, setFiles] = useState([]),
+    [message, setMessage] = useState(""),
+    [busy, setBusy] = useState(false),
+    [progress, setProgress] = useState(0);
+  const path = "files/" + kind + "/" + id;
+  useEffect(() => {
+    let active = true;
+    api(path)
+      .then((rows) => {
+        if (active) setFiles(rows);
+      })
+      .catch((e) => {
+        if (active) setMessage(e.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [path, api]);
+  async function upload(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    setBusy(true);
+    setProgress(0);
+    setMessage("");
+    try {
+      const file = await prepare(
+        form.elements.file.files[0],
+        kind === "activities",
+      );
+      const grant = await api(path + "/grant", "POST", {
+        filename: file.name,
+        type: file.type,
+        size: file.size,
+      });
+      await put(grant.pathname, file, {
+        access: "private",
+        token: grant.token,
+        contentType: file.type,
+        onUploadProgress: (e) => setProgress(Math.round(e.percentage)),
+      });
+      await api(path + "/" + grant.attachment_id + "/finish", "POST", {});
+      setFiles(await api(path));
+      form.reset();
+    } catch (e) {
+      setMessage(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <details>
+      <summary>Attachments ({files.length})</summary>
+      {files.map((f) => (
+        <p key={f.attachment_id}>
+          <a
+            href={f.video_url || "/api/" + path + "/" + f.attachment_id}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {f.filename}
+          </a>
+        </p>
+      ))}
+      {editable && (
+        <>
+          <form onSubmit={upload}>
+            <label>
+              {kind === "activities"
+                ? "Activity photo"
+                : "Image, MP4, WebM or PDF"}
+              <input
+                name="file"
+                type="file"
+                required
+                accept={
+                  kind === "activities"
+                    ? "image/*"
+                    : "image/*,video/mp4,video/webm,application/pdf"
+                }
+              />
+            </label>
+            <button disabled={busy}>
+              {busy ? "Uploading " + progress + "%" : "Upload file"}
+            </button>
+          </form>
+          {kind === "sops" && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const f = e.currentTarget;
+                try {
+                  await api(path + "/link", "POST", {
+                    url: f.elements.url.value,
+                  });
+                  setFiles(await api(path));
+                  f.reset();
+                } catch (error) {
+                  setMessage(error.message);
+                }
+              }}
+            >
+              <label>
+                Video link
+                <input type="url" name="url" required />
+              </label>
+              <button>Save video link</button>
+            </form>
+          )}
+        </>
+      )}
+      <p role="status">{message}</p>
+    </details>
+  );
+}

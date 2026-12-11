@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
+import {Account,Workspace} from './Workspace.jsx';
 
 const roles = [
   ['Student', 'Check in and out, record the work you did and read the company SOPs. Choose a date range to download your own logbook as a PDF.'],
@@ -65,14 +66,11 @@ function Landing() {
     </div><DayPreview/></div></div>
     <section id="roles" className="roles wrap"><h2>Who uses AsheIntern?</h2>
       <div className="role-list">{roles.map(([name, text]) => <article key={name}><h3>{name}</h3><p>{text}</p></article>)}</div></section>
-  </main><footer><div className="wrap mast"><Wordmark/><a className="navlink glass" href="#content">Back to top ↑</a></div></footer></>;
-}
-function AccountEntry({ signup }) {
-  return <><Header/><main id="content" className="wrap entry"><h1>{signup ? 'Create student account' : 'Log in'}</h1><p>{signup ? 'Student registration' : 'Account access'} will open when the workspace launches.</p><a className="button glass" href="/">Return to AsheIntern</a></main></>;
+  </main><footer><div className="wrap mast"><Wordmark/><a className="navlink glass" href="/privacy.html">Privacy notice</a><a className="navlink glass" href="#content">Back to top ↑</a></div></footer></>;
 }
 const path = window.location.pathname.replace(/\/$/, '') || '/';
-const content = path === '/' ? <Landing/> : ['/login', '/signup'].includes(path)
-  ? <AccountEntry signup={path === '/signup'}/> : <main id="content" className="wrap entry"><h1>Page unavailable</h1><a className="button glass" href="/">Return to AsheIntern</a></main>;
+const content = path === '/' ? <Landing/> : path==='/workspace'?<><header><div className="wrap mast"><Wordmark/><InstallButton/><a href="/privacy.html">Privacy notice</a></div></header><Workspace/></>:['/login','/signup','/invite'].includes(path)
+  ? <><Header/><Account path={path}/></> : <main id="content" className="wrap entry"><h1>Page unavailable</h1><a className="button glass" href="/">Return to AsheIntern</a></main>;
 createRoot(document.getElementById('root')).render(<><a className="skip" href="#content">Skip to content</a>{content}</>);
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').catch(() => {});
