@@ -172,3 +172,22 @@ Generate the PDF on demand from the student's attendance and daily activities ov
 **Problems and fixes.** The PC check found a selected-state background that covered the glass reflection. Changed it to set only the background colour. The final build passed. All nine automated tests passed during the phase. Browser checks passed for a student at 360 px, an academic supervisor at 768 px and an internship supervisor at 1440 px. Checked the citron wordmark, focus outline, reduced-motion transition duration and horizontal overflow on each, plus the glass highlight on desktop. Phone and tablet checks used browser emulation.
 
 **Next step.** Await approval before Phase 6 review.
+
+## 10. Phase 6 review — 11 December 2026
+
+**Request and scope.** Review the UI against the bundled Web Interface Guidelines, then review authentication, authorization, attendance integrity, invitation and private-file lifecycles against the threat model. Report issues before changing the application.
+
+| Priority | Evidence | Finding and proposed action |
+| --- | --- | --- |
+| High operational priority, rotation unverified | Phase 1 threat model, TM-007 | A database-owner credential was shared during setup. Confirm rotation before connecting live records. Use a runtime credential with scoped privileges. |
+| Medium | api/index.js:273, api/index.js:311 | Manual attendance creation accepts clock times and skips the audit event that drives the supervisor’s edited indicator. Distinguish manual entries from server clock events in history and PDF output. Preserve manual status selection. |
+| Medium | api/index.js:181, api/index.js:454 | Pending academic invitations survive student deactivation. Acceptance can still establish a supervisor relationship with access to historical records. Revoke pending invites during deactivation and check the inviter is active during acceptance. |
+| Medium | server/files.js:75 | Blob grants limit each file’s size but have no aggregate allowance per student. Open registration permits private storage consumption without a per-account cap. Apply a shared quota and expire abandoned upload reservations. |
+| Medium | server/files.js:19, api/index.js:328 | File deletion runs after the database commit and retries only on subsequent deletes. A provider error can report failure after the record is gone and leave private bytes queued indefinitely. Retry cleanup independently and report the committed record state accurately. |
+| Medium UX | src/Workspace.jsx:217 | An initial network or data-loading failure redirects a signed-in user to login. Reserve the redirect for session expiry and give other failures a retry action. |
+| Low UX | src/Workspace.jsx:226, src/Workspace.jsx:361 | A pending list briefly says it has no records. A search with zero matches against a populated SOP list shows no explanation. Give loading, empty and zero-match states distinct text. |
+| Low accessibility | src/Workspace.jsx:55, src/Workspace.jsx:87 | Account fields lack explicit autofill purposes. Server validation reports a general message away from the field. Add context-specific autocomplete and associate field errors with their controls. |
+
+**Verification.** All nine existing tests passed on the isolated database. The findings above come from source review. Live service configuration, credential validity, dependency advisories, physical devices and independent penetration testing were outside this pass. The draft privacy notice still needs the owner's contact, retention and storage details before launch.
+
+**Files touched and next step.** Only this journey entry. Await the owner's decision on fixes, then repeat the relevant role, lifecycle and interface checks.
