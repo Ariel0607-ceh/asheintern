@@ -2,8 +2,12 @@ import pg from "pg";
 import bcrypt from "bcryptjs";
 import { readFile } from "node:fs/promises";
 
-const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
-if (!process.env.DATABASE_URL) throw Error("Set DATABASE_URL in .env.local.");
+const client = new pg.Client({
+  connectionString:
+    process.env.MIGRATION_DATABASE_URL || process.env.DATABASE_URL,
+});
+if (!process.env.MIGRATION_DATABASE_URL && !process.env.DATABASE_URL)
+  throw Error("Set DATABASE_URL in .env.local.");
 await client.connect();
 try {
   await client.query("BEGIN");
@@ -22,6 +26,17 @@ try {
       sql.replace(/^BEGIN;\s*/, "").replace(/COMMIT;\s*$/, ""),
     );
     await client.query("INSERT INTO migrations VALUES(1)");
+  }
+  if (
+    !(await client.query("SELECT 1 FROM migrations WHERE version=2")).rowCount
+  ) {
+    await client.query(
+      await readFile(
+        new URL("../db/migrations/002_review.sql", import.meta.url),
+        "utf8",
+      ),
+    );
+    await client.query("INSERT INTO migrations VALUES(2)");
   }
   if (process.argv.includes("--seed")) {
     const ids = {};

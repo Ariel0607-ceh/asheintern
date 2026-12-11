@@ -125,6 +125,15 @@ export function createApp(db, store) {
   app.post("/api/login", passport.authenticate("local"), (req, res) =>
     res.json({ ok: true }),
   );
+  app.get("/api/maintenance/storage", async (req, res) => {
+    if (
+      !process.env.CRON_SECRET ||
+      req.get("authorization") !== "Bearer " + process.env.CRON_SECRET
+    )
+      return res.sendStatus(403);
+    await drainDeletes(db);
+    res.sendStatus(204);
+  });
   app.post("/api/signup", async (req, res) => {
     const v = z
       .object({
@@ -137,6 +146,10 @@ export function createApp(db, store) {
         end_date: date,
       })
       .strict()
+      .refine((fields) => fields.end_date >= fields.start_date, {
+        path: ["end_date"],
+        message: "Choose an end date on or after the internship start.",
+      })
       .parse(req.body);
     const hash = await bcrypt.hash(v.password, 12);
     await transaction(async (c) => {
@@ -178,7 +191,7 @@ export function createApp(db, store) {
     await transaction(async (c) => {
       const invite = (
         await c.query(
-          "SELECT * FROM academic_invites WHERE token_digest=$1 AND revoked_at IS NULL AND accepted_at IS NULL AND expires_at>now() FOR UPDATE",
+          "SELECT i.* FROM academic_invites i JOIN students s USING(student_id) JOIN users u ON u.user_id=s.user_id WHERE u.deactivated_at IS NULL AND token_digest=$1 AND revoked_at IS NULL AND accepted_at IS NULL AND expires_at>now() FOR UPDATE",
           [digest(v.token)],
         )
       ).rows[0];
@@ -312,6 +325,7 @@ export function createApp(db, store) {
                     check_out: clock,
                   })
             ).parse(req.body);
+            if (resource === "attendance") v.time_source = "Manual entry";
             const fields = Object.keys(v),
               values = Object.values(v);
             if (method === "post")
@@ -325,7 +339,7 @@ export function createApp(db, store) {
                 [sid, req.params.record, ...values],
               );
           });
-          if (method === "delete") await drainDeletes(db);
+
           res.sendStatus(204);
         },
       );
@@ -338,7 +352,7 @@ export function createApp(db, store) {
     const now = "(now() AT TIME ZONE 'Asia/Kuala_Lumpur')";
     const query =
       v.action === "in"
-        ? `INSERT INTO attendance(student_id,date,check_in,status) VALUES($1,${now}::date,${now}::time(0),$2)`
+        ? `INSERT INTO attendance(student_id,date,check_in,status,time_source) VALUES($1,${now}::date,${now}::time(0),$2,'Server clock')`
         : `UPDATE attendance SET check_out=${now}::time(0) WHERE student_id=$1 AND date=${now}::date AND check_in IS NOT NULL AND check_out IS NULL`;
     const result = await db.query(
       query,
@@ -353,10 +367,11 @@ export function createApp(db, store) {
     const recipient = email.parse(req.body.email),
       token = randomBytes(32).toString("hex");
     await transaction(async (c) => {
-      await c.query(
-        "SELECT student_id FROM students WHERE student_id=$1 FOR UPDATE",
+      const activeStudent = await c.query(
+        "SELECT student_id FROM students JOIN users USING(user_id) WHERE student_id=$1 AND deactivated_at IS NULL FOR UPDATE",
         [req.student.student_id],
       );
+      if (!activeStudent.rowCount) fail(403);
       await c.query(
         "UPDATE academic_invites SET revoked_at=now() WHERE student_id=$1 AND accepted_at IS NULL AND revoked_at IS NULL",
         [req.student.student_id],
@@ -397,7 +412,7 @@ export function createApp(db, store) {
       .text("Attendance");
     attendance.rows.forEach((r) =>
       pdf.text(
-        [r.day, r.status, r.check_in, r.check_out, r.remarks]
+        [r.day, r.time_source, r.status, r.check_in, r.check_out, r.remarks]
           .filter(Boolean)
           .join("   "),
       ),
@@ -437,7 +452,6 @@ export function createApp(db, store) {
   });
   app.delete("/api/sops/:id", async (req, res) => {
     await db.query("DELETE FROM sop WHERE sop_id=$1", [req.params.id]);
-    await drainDeletes(db);
     res.sendStatus(204);
   });
   app.get("/api/users", async (req, res) =>
@@ -451,30 +465,44 @@ export function createApp(db, store) {
   );
   app.post("/api/users/:id/deactivate", async (req, res) => {
     if (String(req.user.user_id) === req.params.id) fail(409);
-    await db.query("UPDATE users SET deactivated_at=now() WHERE user_id=$1", [
-      req.params.id,
-    ]);
+    await transaction(async (c) => {
+      await c.query("UPDATE users SET deactivated_at=now() WHERE user_id=$1", [
+        req.params.id,
+      ]);
+      await c.query(
+        "UPDATE academic_invites SET revoked_at=now() WHERE student_id IN (SELECT student_id FROM students WHERE user_id=$1) AND accepted_at IS NULL AND revoked_at IS NULL",
+        [req.params.id],
+      );
+    });
     res.sendStatus(204);
   });
   app.use((error, req, res, next) => {
     const code =
       error instanceof z.ZodError
         ? 400
-        : error.code === "23505"
-          ? 409
-          : ["23514", "22P02", "22007"].includes(error.code)
-            ? 400
-            : error.status || 500;
-    res
-      .status(code)
-      .json({
-        error:
-          code === 409
-            ? "This change conflicts with an existing record."
-            : code === 400
-              ? "Check the fields and try again."
-              : "Request could not be completed.",
-      });
+        : error.code === "P5001"
+          ? 413
+          : error.code === "23505"
+            ? 409
+            : ["23514", "22P02", "22007"].includes(error.code)
+              ? 400
+              : error.status || 500;
+    res.status(code).json({
+      fields:
+        error instanceof z.ZodError
+          ? Object.fromEntries(
+              error.issues
+                .filter((i) => i.path.length)
+                .map((i) => [i.path[0], i.message]),
+            )
+          : undefined,
+      error:
+        code === 409
+          ? "This change conflicts with an existing record."
+          : code === 400
+            ? "Check the fields and try again."
+            : "Request could not be completed.",
+    });
   });
   return app;
 }

@@ -191,3 +191,19 @@ Generate the PDF on demand from the student's attendance and daily activities ov
 **Verification.** All nine existing tests passed on the isolated database. The findings above come from source review. Live service configuration, credential validity, dependency advisories, physical devices and independent penetration testing were outside this pass. The draft privacy notice still needs the owner's contact, retention and storage details before launch.
 
 **Files touched and next step.** Only this journey entry. Await the owner's decision on fixes, then repeat the relevant role, lifecycle and interface checks.
+
+## 11. Phase 6 fixes — 11 December 2026
+
+**Request.** Fix the review findings, retain Shift, test each role, and explain the Neon owner action before deployment.
+
+**Changes and rationale.** Attendance history and PDF output distinguish server clock entries, manual entries and earlier records of unknown origin. Deactivation revokes pending student invites, and acceptance checks that the inviting student is active. Upload reservations and files awaiting deletion count toward a 250 MiB per-account limit. An authenticated daily cleanup job expires reservations older than one hour and retries private Blob deletions independently of record deletion. This schedule bounds each run to 100 provider deletions. Queued bytes remain charged until cleanup succeeds.
+
+**Interface.** The workspace redirects to login on session expiry and offers Retry for other startup failures. Lists distinguish loading, errors, empty lists and unmatched SOP searches. Account fields have autofill purposes and associated validation messages. Browser checks caught a missing startup retry control before commit.
+
+**Files touched.** API, file lifecycle handler, workspace component, setup script, second SQL migration, runtime grants, Vercel cron configuration, environment example, integration tests and this entry.
+
+**How to test.** Run `npm test` and `npm run build`. The isolated database suite covers attendance provenance, invite revocation, quota exhaustion, retained quota after provider failure and successful retry. Browser checks used a student at 360 px, an academic supervisor at 768 px and the internship supervisor at 1440 px. Each role recovered from a temporary workspace error and saw a specific message for an unmatched SOP search. The sign-up check verified the invalid password field was identified. The live provider and deployed schedule were not exercised.
+
+**Owner action.** Rotate the previously shared database-owner password in Neon. Use a dedicated non-admin SQL login with membership in the group defined in `db/runtime-grants.sql` for the application. Apply migrations first with a privileged setup connection. Use `DATABASE_URL` for the runtime login, `MIGRATION_DATABASE_URL` only in the migration environment and `CRON_SECRET` for the scheduled cleanup request. Keep credentials in secret settings. No live credentials were changed.
+
+**Next step.** Wait for explicit approval before Phase 7.

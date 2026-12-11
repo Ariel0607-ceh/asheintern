@@ -1,44 +1,79 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useId } from "react";
+
 import "./workspace.css";
+
 import { Files } from "./Files.jsx";
 
 async function api(path, method = "GET", body) {
   const result = await fetch("/api/" + path, {
     method,
+
     headers: body ? { "Content-Type": "application/json" } : {},
+
     body: body ? JSON.stringify(body) : undefined,
   });
+
   if (!result.ok) {
     const messages = {
       400: "Check your entries.",
+
       401: "Sign in with your email and password.",
+
       403: "Your account does not have access.",
+
       409: "This record already exists or has changed.",
+
       410: "This invitation has expired or was already used.",
+
       429: "Too many attempts. Try again later.",
     };
-    throw Error(messages[result.status] || "Unable to complete this request.");
+
+    const details = await result.json().catch(() => ({}));
+
+    throw Object.assign(
+      new Error(
+        result.status === 413
+          ? "Your 250 MiB upload allowance is full."
+          : messages[result.status] || "Unable to complete this request.",
+      ),
+      { status: result.status, fields: details.fields },
+    );
   }
+
   return result.headers.get("content-type")?.includes("application/json")
     ? result.json()
     : null;
 }
+
 const labels = {
   name: "Full name",
+
   email: "Email",
+
   password: "Password",
+
   matric_no: "Matric number",
+
   programme: "Programme",
+
   start_date: "Internship starts",
+
   end_date: "Internship ends",
+
   hours_spent: "Hours spent",
+
   check_in: "Check-in time",
+
   check_out: "Check-out time",
 };
-function Fields({ names, values = {} }) {
+
+function Fields({ names, values = {}, errors = {}, login = false }) {
+  const prefix = useId();
+
   return names.map((name) => (
     <label key={name}>
       {labels[name] || name[0].toUpperCase() + name.slice(1)}
+
       {name === "status" ? (
         <select name={name} defaultValue={values[name] || "Present"}>
           {["Present", "Late", "Absent", "Leave"].map((s) => (
@@ -48,14 +83,39 @@ function Fields({ names, values = {} }) {
       ) : ["description", "content", "remarks"].includes(name) ? (
         <textarea
           name={name}
+
           defaultValue={values[name] || ""}
+
           required={name !== "remarks"}
         />
       ) : (
         <input
           name={name}
+
+          autoComplete={
+            name === "password"
+              ? login
+                ? "current-password"
+                : "new-password"
+              : name === "email"
+                ? login
+                  ? "username"
+                  : "email"
+                : name === "name"
+                  ? "name"
+                  : "off"
+          }
+
+          spellCheck={name === "email" ? false : undefined}
+
+          aria-invalid={errors[name] ? true : undefined}
+
+          aria-describedby={errors[name] ? prefix + name : undefined}
+
           defaultValue={values[name] ?? ""}
+
           required={!["check_in", "check_out"].includes(name)}
+
           type={
             name.includes("date")
               ? "date"
@@ -67,52 +127,81 @@ function Fields({ names, values = {} }) {
                     ? name
                     : "text"
           }
+
           step={name === "hours_spent" ? ".01" : undefined}
         />
       )}
+
+      {errors[name] && <small id={prefix + name}>{errors[name]}</small>}
     </label>
   ));
 }
+
 function Form({ names, onSave, button, values, report }) {
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false),
+    [errors, setErrors] = useState({});
+
   return (
     <form
       onSubmit={async (event) => {
         event.preventDefault();
+
         const form = event.currentTarget;
+
         setBusy(true);
+        setErrors({});
+
         try {
           await onSave(Object.fromEntries(new FormData(form)));
+
           form.reset();
         } catch (err) {
+          setErrors(err.fields || {});
+
+          form.elements.namedItem(Object.keys(err.fields || {})[0])?.focus();
+
           report(err.message);
         } finally {
           setBusy(false);
         }
       }}
     >
-      <Fields names={names} values={values} />
+      <Fields
+        names={names}
+        values={values}
+        errors={errors}
+        login={button === "Log in"}
+      />
+
       <button className="button glass" disabled={busy}>
         {busy ? "Saving…" : button}
       </button>
     </form>
   );
 }
+
 export function Account({ path }) {
   const [message, setMessage] = useState("");
+
   const signup = path === "/signup",
     invite = path === "/invite";
+
   const token = location.hash.slice(1);
+
   const save = async (v) => {
     if (invite) {
       await api("accept", "POST", { ...v, token });
+
       sessionStorage.removeItem("pendingInvite");
+
       location.assign("/login");
     } else if (signup) {
       await api("signup", "POST", v);
+
       location.assign("/login");
     } else {
       await api("login", "POST", v);
+
       location.assign(
         sessionStorage.getItem("pendingInvite")
           ? "/invite#" + sessionStorage.getItem("pendingInvite")
@@ -120,6 +209,7 @@ export function Account({ path }) {
       );
     }
   };
+
   return (
     <main id="content" className="workspace wrap">
       <h1>
@@ -129,6 +219,7 @@ export function Account({ path }) {
             ? "Create student account"
             : "Log in"}
       </h1>
+
       <div className="paper">
         <Form
           names={
@@ -137,21 +228,31 @@ export function Account({ path }) {
               : signup
                 ? [
                     "name",
+
                     "email",
+
                     "password",
+
                     "matric_no",
+
                     "programme",
+
                     "start_date",
+
                     "end_date",
                   ]
                 : ["email", "password"]
           }
+
           button={
             invite ? "Accept and set password" : signup ? "Register" : "Log in"
           }
+
           report={setMessage}
+
           onSave={save}
         />
+
         {invite && (
           <>
             <p>
@@ -160,6 +261,7 @@ export function Account({ path }) {
             </p>
             <a
               href="/login"
+
               onClick={() => sessionStorage.setItem("pendingInvite", token)}
             >
               Log in
@@ -168,7 +270,9 @@ export function Account({ path }) {
               onClick={async () => {
                 try {
                   await api("accept", "POST", { token });
+
                   sessionStorage.removeItem("pendingInvite");
+
                   location.assign("/workspace");
                 } catch (e) {
                   setMessage(e.message);
@@ -180,22 +284,35 @@ export function Account({ path }) {
           </>
         )}
       </div>
+
       <p role="status">{message}</p>
     </main>
   );
 }
+
 const forms = {
   activities: ["date", "title", "description", "hours_spent"],
+
   attendance: ["date", "status", "remarks", "check_in", "check_out"],
+
   sops: ["title", "category", "content"],
 };
+
 const ids = {
   activities: "activity_id",
+
   attendance: "attendance_id",
+
   sops: "sop_id",
+
   users: "user_id",
 };
+
 export function Workspace() {
+  const [attempt, retry] = useState(0),
+    [startupError, setStartupError] = useState(""),
+    [listState, setListState] = useState("loading");
+
   const [actor, user] = useState(null),
     [students, list] = useState([]),
     [sid, select] = useState(""),
@@ -206,77 +323,145 @@ export function Workspace() {
     [refresh, reload] = useState(0),
     [search, filter] = useState(""),
     [link, setLink] = useState("");
+
   useEffect(() => {
     (async () => {
       try {
         const me = await api("me");
-        user(me);
+
+        setStartupError("");
+
         const all = await api("students");
+
+        user(me);
+
         list(all);
+
         select(all[0]?.student_id || "");
-      } catch {
-        location.replace("/login");
+      } catch (err) {
+        if (err.status === 401) location.replace("/login");
+        else
+          setStartupError(
+            "Could not load your workspace. Check your connection and try again.",
+          );
       }
     })();
-  }, []);
+  }, [attempt]);
+
   const base = "students/" + sid + "/",
     url = ["sops", "users"].includes(tab) ? tab : base + tab;
+
   useEffect(() => {
     let active = true;
+
     show([]);
+
+    setListState(sid || ["sops", "users"].includes(tab) ? "loading" : "ready");
+
     setEdit(null);
+
     report("");
+
     if (actor && (sid || ["sops", "users"].includes(tab)) && ids[tab])
       api(url)
         .then((r) => {
-          if (active) show(r);
+          if (active) {
+            show(r);
+            setListState("ready");
+          }
         })
+
         .catch((e) => {
-          if (active) report(e.message);
+          if (active) {
+            setListState("error");
+            report(e.message);
+          }
         });
+
     return () => {
       active = false;
     };
   }, [actor, url, refresh]);
+
   if (!actor)
     return (
       <main id="content" className="workspace wrap">
-        Opening workspace…
+        {startupError ? (
+          <>
+            <p role="alert">{startupError}</p>
+            <button
+              className="glass"
+              onClick={() => {
+                setStartupError("");
+                retry((n) => n + 1);
+              }}
+            >
+              Retry
+            </button>
+          </>
+        ) : (
+          "Opening workspace…"
+        )}
       </main>
     );
+
+  const visibleRows = rows.filter(
+    (r) =>
+      tab !== "sops" ||
+      [r.title, r.category, r.content]
+        .join(" ")
+        .toLowerCase()
+        .includes(search.toLowerCase()),
+  );
+
   const student = actor.role === "student",
     owner = actor.role === "sv_internship",
     canEdit = tab === "sops" ? owner : student;
+
   async function change(fn) {
     try {
       await fn();
+
       reload((n) => n + 1);
     } catch (e) {
       report(e.message);
     }
   }
+
   const menu = {
     attendance: "Attendance",
+
     activities: "Daily activities",
+
     sops: "SOP library",
+
     ...(student ? { logbook: "Logbook", invite: "Academic supervisor" } : {}),
+
     ...(owner ? { users: "Accounts" } : {}),
   };
+
   const today = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kuala_Lumpur",
+
     year: "numeric",
+
     month: "2-digit",
+
     day: "2-digit",
   }).format(new Date());
+
   const current = rows.find((row) => row.date === today);
+
   return (
     <main id="content" className="workspace wrap">
       <div className="spread">
         <h1>{actor.name}</h1>
+
         <button
           onClick={() =>
             change(async () => {
               await api("logout", "POST", {});
+
               location.assign("/");
             })
           }
@@ -284,19 +469,25 @@ export function Workspace() {
           Log out
         </button>
       </div>
+
       <nav aria-label="Workspace sections">
         {Object.entries(menu).map(([k, v]) => (
           <button
             className="glass"
+
             aria-pressed={tab === k}
+
             key={k}
+
             onClick={() => open(k)}
           >
             {v}
           </button>
         ))}
       </nav>
+
       <h2>{menu[tab]}</h2>
+
       {!student && ["attendance", "activities"].includes(tab) && (
         <label>
           Student
@@ -309,10 +500,13 @@ export function Workspace() {
           </select>
         </label>
       )}
+
       <p role="alert">{message}</p>
+
       {tab === "attendance" && student && (
         <div className="clock-panel">
           <h3>Today · Kuala Lumpur</h3>
+
           <p>
             {current?.check_out
               ? "Checked out at"
@@ -320,19 +514,24 @@ export function Workspace() {
                 ? "Checked in at"
                 : "No clock event today"}
           </p>
+
           {current?.check_in && (
             <strong className="recorded-time">
               {(current.check_out || current.check_in).slice(0, 5)}
             </strong>
           )}
+
           {!current?.check_out && (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
+
                 const form = e.currentTarget;
+
                 change(() =>
                   api(base + "clock", "POST", {
                     action: current?.check_in ? "out" : "in",
+
                     status: form.elements.status?.value || current?.status,
                   }),
                 );
@@ -343,6 +542,7 @@ export function Workspace() {
               ) : (
                 <Fields names={["status"]} />
               )}
+
               <button className="button glass">
                 {current?.check_in ? "Check out" : "Check in"}
               </button>
@@ -350,131 +550,176 @@ export function Workspace() {
           )}
         </div>
       )}
+
       {tab === "sops" && (
         <label>
           Search SOPs
           <input value={search} onChange={(e) => filter(e.target.value)} />
         </label>
       )}
+
       {ids[tab] && (
         <div className="paper">
-          {rows.length === 0 && <p>No records to show.</p>}
-          {rows
-            .filter(
-              (r) =>
-                tab !== "sops" ||
-                (r.title + " " + r.category + " " + r.content)
-                  .toLowerCase()
-                  .includes(search.toLowerCase()),
-            )
-            .map((r) => (
-              <article key={r[ids[tab]]}>
-                <h3>{r.title || r.name || r.date}</h3>
-                <p>
-                  {tab === "attendance"
-                    ? [r.status, r.check_in, r.check_out, r.remarks]
-                        .filter(Boolean)
-                        .join(" · ")
-                    : tab === "activities"
-                      ? [r.date, r.hours_spent + " h", r.description].join(
-                          " · ",
-                        )
-                      : tab === "users"
-                        ? [
-                            r.email,
-                            r.role,
-                            r.deactivated_at ? "Inactive" : "Active",
-                          ].join(" · ")
-                        : r.category + " · " + r.content}
-                </p>
-                {r.edited && <small>Edited</small>}
-                {["activities", "sops"].includes(tab) && (
-                  <Files
-                    api={api}
-                    kind={tab}
-                    id={r[ids[tab]]}
-                    editable={canEdit}
-                  />
+          {listState === "loading" && <p role="status">Loading records…</p>}
+
+          {listState === "error" && (
+            <button onClick={() => reload((n) => n + 1)}>Retry</button>
+          )}
+
+          {listState === "ready" && !visibleRows.length && (
+            <p role="status">
+              {rows.length
+                ? "No SOPs match your search."
+                : "No records to show."}
+            </p>
+          )}
+
+          {visibleRows.map((r) => (
+            <article key={r[ids[tab]]}>
+              <h3>{r.title || r.name || r.date}</h3>
+
+              <p>
+                {tab === "attendance"
+                  ? [
+                      r.time_source,
+                      r.status,
+                      r.check_in,
+                      r.check_out,
+                      r.remarks,
+                    ]
+
+                      .filter(Boolean)
+
+                      .join(" · ")
+                  : tab === "activities"
+                    ? [r.date, r.hours_spent + " h", r.description].join(" · ")
+                    : tab === "users"
+                      ? [
+                          r.email,
+
+                          r.role,
+
+                          r.deactivated_at ? "Inactive" : "Active",
+                        ].join(" · ")
+                      : r.category + " · " + r.content}
+              </p>
+
+              {r.edited && <small>Edited</small>}
+
+              {["activities", "sops"].includes(tab) && (
+                <Files
+                  api={api}
+
+                  kind={tab}
+
+                  id={r[ids[tab]]}
+
+                  editable={canEdit}
+                />
+              )}
+
+              {canEdit && forms[tab] && (
+                <>
+                  <button onClick={() => setEdit(r)}>Edit</button>
+
+                  <button
+                    onClick={() =>
+                      confirm("Delete this record?") &&
+                      change(() => api(url + "/" + r[ids[tab]], "DELETE", {}))
+                    }
+                  >
+                    Delete
+                  </button>
+                </>
+              )}
+
+              {tab === "users" &&
+                !r.deactivated_at &&
+                r.user_id !== actor.user_id && (
+                  <button
+                    onClick={() =>
+                      confirm("Deactivate this account?") &&
+                      change(() =>
+                        api("users/" + r.user_id + "/deactivate", "POST", {}),
+                      )
+                    }
+                  >
+                    Deactivate
+                  </button>
                 )}
-                {canEdit && forms[tab] && (
-                  <>
-                    <button onClick={() => setEdit(r)}>Edit</button>
-                    <button
-                      onClick={() =>
-                        confirm("Delete this record?") &&
-                        change(() => api(url + "/" + r[ids[tab]], "DELETE", {}))
-                      }
-                    >
-                      Delete
-                    </button>
-                  </>
-                )}
-                {tab === "users" &&
-                  !r.deactivated_at &&
-                  r.user_id !== actor.user_id && (
-                    <button
-                      onClick={() =>
-                        confirm("Deactivate this account?") &&
-                        change(() =>
-                          api("users/" + r.user_id + "/deactivate", "POST", {}),
-                        )
-                      }
-                    >
-                      Deactivate
-                    </button>
-                  )}
-              </article>
-            ))}
+            </article>
+          ))}
         </div>
       )}
+
       {forms[tab] && canEdit && (
         <div className="paper">
           <h3>{edit ? "Edit record" : "Add record"}</h3>
+
           <Form
             key={tab + String(edit?.[ids[tab]])}
+
             names={forms[tab]}
+
             values={edit || {}}
+
             report={report}
+
             button="Save"
+
             onSave={async (v) => {
               if (tab === "attendance") {
                 v.check_in ||= null;
+
                 v.check_out ||= null;
               }
+
               await api(
                 edit ? url + "/" + edit[ids[tab]] : url,
+
                 edit ? "PUT" : "POST",
+
                 v,
               );
+
               setEdit(null);
+
               reload((n) => n + 1);
             }}
           />
         </div>
       )}
+
       {tab === "logbook" && (
         <form action={"/api/" + base + "logbook"}>
           <label>
             From
             <input name="from" type="date" required />
           </label>
+
           <label>
             To
             <input name="to" type="date" required />
           </label>
+
           <button className="button glass">Download PDF</button>
         </form>
       )}
+
       {tab === "invite" && (
         <>
           <Form
             names={["email"]}
+
             button="Create invitation"
+
             report={report}
+
             onSave={async (v) =>
               setLink((await api(base + "invite", "POST", v)).link)
             }
           />
+
           {link && (
             <label>
               Invitation link (72 hours)
@@ -482,8 +727,11 @@ export function Workspace() {
               <button
                 onClick={() =>
                   navigator.clipboard
+
                     .writeText(link)
+
                     .then(() => report("Link copied."))
+
                     .catch(() => report("Select and copy the link above."))
                 }
               >

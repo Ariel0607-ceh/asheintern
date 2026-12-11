@@ -7,6 +7,7 @@ import request from "supertest";
 import bcrypt from "bcryptjs";
 import session from "express-session";
 import { createApp } from "../api/index.js";
+import { drainDeletes } from "../server/files.js";
 
 test("authenticated student and supervisor workflows on isolated PostgreSQL", async (t) => {
   process.env.APP_ORIGIN = "http://localhost";
@@ -16,6 +17,12 @@ test("authenticated student and supervisor workflows on isolated PostgreSQL", as
   await database.exec(
     await readFile(
       new URL("../db/migrations/001_workspace.sql", import.meta.url),
+      "utf8",
+    ),
+  );
+  await database.exec(
+    await readFile(
+      new URL("../db/migrations/002_review.sql", import.meta.url),
       "utf8",
     ),
   );
@@ -171,6 +178,50 @@ test("authenticated student and supervisor workflows on isolated PostgreSQL", as
   await action(unlinked, "accept", { token }).expect(410);
   await academic.get("/api/" + base + "attendance").expect(403);
   await unlinked.get("/api/" + base + "attendance").expect(200);
+  const pending = await action(student, base + "invite", {
+    email: "pending@example.test",
+  }).expect(200);
+  const manual = {
+    date: "2020-01-01",
+    status: "Late",
+    remarks: "",
+    check_in: "09:00",
+    check_out: null,
+  };
+  await action(student, base + "attendance", manual).expect(204);
+  const history = (
+    await unlinked.get("/api/" + base + "attendance").expect(200)
+  ).body;
+  assert.equal(
+    history.find((r) => r.date === manual.date).time_source,
+    "Manual entry",
+  );
+  assert.ok(history.some((r) => r.time_source === "Server clock"));
+  const reserve =
+    "INSERT INTO attachments(sop_id,uploaded_by,pathname,filename,media_type,size_bytes) VALUES(1,1,$1,'sample.mp4','video/mp4',$2)";
+  for (let i = 0; i < 5; i++)
+    await db.query(reserve, ["fixture-" + i, 50 * 1024 ** 2]);
+  await assert.rejects(db.query(reserve, ["over-budget", 1]), {
+    code: "P5001",
+  });
+  await db.query(
+    "UPDATE attachments SET reserved_at=now()-interval '2 hours' WHERE pathname IS NOT NULL",
+  );
+  await drainDeletes(db, async () => {
+    throw Error("Temporary provider failure");
+  });
+  assert.equal((await db.query("SELECT * FROM blob_deletions")).rows.length, 5);
+  await assert.rejects(db.query(reserve, ["still-over-budget", 1]), {
+    code: "P5001",
+  });
+  await db.query("UPDATE blob_deletions SET retry_after=now()");
+  await drainDeletes(db, async () => {});
+  await db.query(reserve, ["recovered", 1]);
   await action(owner, "users/3/deactivate", {}).expect(204);
+  await action(request(app), "accept", {
+    token: pending.body.link.split("#")[1],
+    name: "Pending",
+    password,
+  }).expect(410);
   await student.get("/api/me").expect(401);
 });

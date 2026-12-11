@@ -16,12 +16,23 @@ const max = {
 const reject = (status) => {
   throw Object.assign(new Error(), { status });
 };
-export async function drainDeletes(db) {
+export async function drainDeletes(db, remove = del) {
+  await db.query(
+    "DELETE FROM attachments WHERE pathname IS NOT NULL AND NOT ready AND reserved_at < now()-interval '1 hour'",
+  );
   const batch = await db.query(
-    "SELECT pathname FROM blob_deletions ORDER BY queued_at LIMIT 25",
+    "SELECT pathname FROM blob_deletions WHERE retry_after<=now() ORDER BY retry_after LIMIT 100",
   );
   for (const { pathname } of batch.rows) {
-    await del(pathname);
+    try {
+      await remove(pathname);
+    } catch {
+      await db.query(
+        "UPDATE blob_deletions SET retry_after=now()+interval '1 hour' WHERE pathname=$1",
+        [pathname],
+      );
+      continue;
+    }
     await db.query("DELETE FROM blob_deletions WHERE pathname=$1", [pathname]);
   }
 }
