@@ -1,56 +1,89 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Shift responsive preview · AsheIntern</title>
+<title>Today · AsheIntern Shift preview</title>
 <style>
+:root{--ink:#111a37;--lime:#ddf962;--muted:#525c72;--line:#dce0e8;--ease:cubic-bezier(.23,1,.32,1)}
 *{box-sizing:border-box}
-html,body{margin:0;background:#fff;color:#161e38;font-family:"Inter","Segoe UI",Arial,sans-serif}
-body{max-width:520px;margin:auto}
-header{padding:22px 22px 20px;display:flex;align-items:center;justify-content:space-between;background:#111a37;color:white;border-bottom:1px solid #3a425b}
-.brand{font-weight:750;letter-spacing:-1.1px;font-size:22px}
-.role{font-size:12px;color:#d7dfef}
-.clock{background:#111a37;color:white;padding:24px 22px 21px}
-.date,.time,.meta,.activity,.row{display:flex;align-items:center;justify-content:space-between}
-.date{font-size:13px;color:#e1e5ed}
-.status{font-size:12px;letter-spacing:.3px;display:inline-flex;gap:6px;align-items:center}
-.status:before{content:"";background:#ddf962;width:7px;height:7px;border-radius:50%}
-.time{justify-content:flex-start;align-items:baseline;gap:9px;margin:0 0 14px;line-height:.96}
-.time strong{font-size:clamp(68px,23vw,88px);letter-spacing:-6px;font-weight:650;font-variant-numeric:tabular-nums}
-.time span{color:#c2cbe1;font-weight:600;font-size:20px}
-.clock h1{font-size:14px;letter-spacing:.1px;font-weight:500;color:#c2cbe1;margin:28px 0 4px}
-.rule{height:11px;background:repeating-linear-gradient(90deg,#8995b2 0px,#8995b2 1px,transparent 1px,transparent 9px);border-top:1px solid #7883a0;margin-bottom:20px}
-button{display:flex;width:100%;justify-content:space-between;align-items:center;border:0;border-radius:7px;padding:13px 15px;background:#ddf962;color:#172000;font:700 16px/1.1 inherit;font-family:inherit;font-size:16px;font-weight:700;min-height:45px}
-button span{font-size:20px;line-height:1}
-.activity{padding:22px 22px 8px}
-h2{font-size:22px;letter-spacing:-1px;line-height:1.1;margin:0}
-.add{font-weight:600;font-size:13px;color:#334471}
-.rows{padding:0 22px}
-.row{padding:15px 0;border-bottom:1px solid #dce0e8;gap:10px;font-size:14px;font-weight:550}
-.row small{font-size:13px;color:#525c72;font-weight:500}
-nav{display:flex;justify-content:space-between;padding:20px 22px;color:#626a7e;font-size:12px}
-nav strong{color:#172344}
-body{max-width:none;font-size:1rem}
-header,main,nav{padding-inline:max(1rem,calc((100% - 72rem)/2))}
-header{min-height:64px;gap:16px}
-main{padding-block:16px}
-main>section{min-width:0}
-.clock{border-radius:8px;align-self:start}
-.activity{gap:12px;flex-wrap:wrap}
-.add,nav span,nav strong{min-height:44px;display:inline-flex;align-items:center}
-.rows .row{align-items:baseline;overflow-wrap:anywhere}.row small{flex:none}
-nav{border-top:1px solid #dce0e8;gap:8px;flex-wrap:wrap;padding-block:4px max(4px,env(safe-area-inset-bottom))}
-nav strong{border-bottom:2px solid #111a37}
-.clock h1{font-size:1rem}.time strong{font-size:clamp(4rem,12vw,5.5rem);letter-spacing:-.06em}
-button{font:700 1rem/1.25 Inter,"Segoe UI",Arial,sans-serif;min-height:48px}
-@media(min-width:640px){header,main,nav{padding-inline:max(1.5rem,calc((100% - 72rem)/2))}main{padding-block:24px}.clock{max-width:44rem}.activity,.rows{padding-inline:0}}
-@media(min-width:768px){main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px}.activity{padding-top:4px}nav{justify-content:flex-start;gap:28px}}
-@media(min-width:1024px){main{gap:32px;padding-block:32px}.clock{padding:32px}header,main,nav{padding-inline:max(2rem,calc((100% - 72rem)/2))}}</style>
+body{margin:0;color:var(--ink);background:#f7f8fa;font:1rem/1.5 Inter,"Segoe UI",Arial,sans-serif}
+header,main{padding-inline:max(1rem,calc((100% - 68rem)/2))}
+header{display:flex;align-items:center;justify-content:space-between;gap:1rem;background:var(--ink);color:white;min-height:4.5rem}
+.brand{font-size:1.5rem;letter-spacing:-.065em;font-weight:750}.role{font-size:.875rem;color:#c2cbe1}
+main{padding-block:clamp(1.5rem,5vw,4rem)}
+h1,h2,p{margin:0}h1{font-size:clamp(3.25rem,6vw,5.25rem);line-height:1;letter-spacing:-.075em}
+.title{display:flex;justify-content:space-between;align-items:end;gap:1rem;border-bottom:1px solid var(--line);padding-bottom:1.25rem}
+.title time{font-size:.95rem;color:var(--muted);text-align:right}.grid{display:grid;gap:1rem;margin-top:1.25rem}
+.clock,.journal{min-width:0;border-radius:14px;padding:clamp(1.25rem,3vw,2.25rem)}
+.clock{background:var(--ink);color:white;display:flex;flex-direction:column;justify-content:space-between}
+.top,.section-head,.record,.total,.clockface,.actions{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+h2{font-size:1.35rem;letter-spacing:-.04em}.status{border:1px solid #58607a;border-radius:2rem;padding:.25rem .65rem;font-size:.8rem}.status:before{content:"";display:inline-block;background:var(--lime);width:.43rem;height:.43rem;border-radius:100%;margin-right:.45rem}
+.clockface{margin:2rem 0;flex-wrap:wrap}.clockface p{color:#c2cbe1;font-size:.9rem}
+.digits{font-size:clamp(3.6rem,6vw,5.5rem);line-height:1.15;letter-spacing:-.075em;font-weight:650;font-variant-numeric:tabular-nums}.digits small{font-size:1rem;color:#c2cbe1;letter-spacing:0;margin-left:.4rem}
+.dial{width:clamp(4.5rem,8vw,7rem);aspect-ratio:1;position:relative;border-radius:50%;background:repeating-conic-gradient(from -1deg,#abb2c5 0deg 2deg,transparent 2deg 30deg)}
+.dial:before{content:"";position:absolute;inset:6%;background:var(--ink);border-radius:50%}
+.hand{position:absolute;bottom:50%;left:50%;width:3px;background:white;height:27%;transform-origin:bottom;border-radius:4px;transform:translateX(-50%) rotate(261deg)}.minute{height:36%;background:var(--lime);transform:translateX(-50%) rotate(252deg)}
+button,summary{font:inherit;cursor:pointer;color:inherit}button{border:0;border-radius:8px;font-weight:650;min-height:44px;padding:.65rem 1rem}
+.primary{width:100%;display:flex;justify-content:space-between;align-items:center;background:var(--lime);color:var(--ink);min-height:52px}.arrow,.chevron{display:inline-block;transition:transform 150ms var(--ease)}button{transition:background-color 140ms,transform 120ms var(--ease)}
+button:active{transform:scale(.98)}:focus-visible{outline:3px solid var(--ink);outline-offset:3px}.clock :focus-visible{outline-color:var(--lime)}
+.journal{background:white;border:1px solid var(--line);display:flex;flex-direction:column}.section-head{flex-wrap:wrap;margin-bottom:1rem}.secondary{background:#eff1f6}
+details{border-top:1px solid var(--line)}summary{list-style:none;min-height:62px;padding:.75rem .25rem;border-radius:4px;transition:background-color 140ms}summary::-webkit-details-marker{display:none}
+.record strong{font-size:.98rem;overflow-wrap:anywhere}.duration{white-space:nowrap;color:var(--muted);margin-left:auto;font-variant-numeric:tabular-nums}.chevron{font-size:1.05rem}
+details[open] .chevron{transform:rotate(90deg)}details p{padding:0 .25rem 1rem;color:var(--muted);font-size:.94rem;overflow-wrap:anywhere}
+.total{border-top:1px solid var(--line);margin-top:auto;padding-top:1rem;font-size:.9rem;color:var(--muted)}.total b{color:var(--ink)}
+dialog{width:min(26rem,calc(100% - 2rem));border:0;border-radius:14px;color:var(--ink);padding:1.5rem}dialog::backdrop{background:#111a3780}dialog label{display:grid;gap:.3rem;margin-top:1rem}input{font:inherit;padding:.65rem;border:1px solid var(--muted);border-radius:6px;width:100%}.actions{justify-content:flex-end;margin-top:1.5rem}.save{background:var(--lime)}
+.note{color:#c2cbe1;font-size:.92rem}
+@media(min-width:768px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1.18fr);gap:1.5rem}.clock,.journal{min-height:20rem}}
+@media(max-width:479px){header{min-height:3.75rem}.title{align-items:center}.title time{max-width:9rem}.clockface{margin:1.4rem 0}}
+@media(hover:hover) and (pointer:fine){.primary:hover,.save:hover{background:#e9ff88}.primary:hover .arrow{transform:translateX(4px)}.secondary:hover,summary:hover{background:#e5e9f0}summary:hover .chevron{color:var(--ink)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}button:active,.primary:hover .arrow{transform:none}}
+</style></head>
+<body>
 <header><span class="brand">AsheIntern</span><span class="role">Student workspace</span></header>
-<main><section class="clock"><div class="date"><span>Fri, 11 Dec 2026</span><span class="status">Present</span></div>
-<h1>Checked in at</h1><div class="time"><strong>8:42</strong><span>AM</span></div><div class="rule" aria-hidden="true"></div>
-<button type="button">Check out <span aria-hidden="true">→</span></button></section>
-<section><div class="activity"><h2>Daily activities</h2><span class="add">+ Add</span></div>
-<div class="rows"><div class="row">Reviewed order procedure <small>1 h</small></div><div class="row">Updated stock list <small>30 min</small></div></div></section></main>
-<nav aria-label="Student navigation"><strong>Today</strong><span>Attendance</span><span>SOPs</span><span>Logbook</span></nav>
-</html>
+<main><div class="title"><h1>Today</h1><time datetime="2026-12-11">Friday, 11 December 2026</time></div>
+<div class="grid"><section class="clock" aria-labelledby="attendance"><div class="top"><h2 id="attendance">Attendance</h2><span class="status">Present</span></div>
+<div class="clockface"><div><p>Checked in at</p><div class="digits">8:42<small>AM</small></div></div><div class="dial" aria-hidden="true"><i class="hand"></i><i class="hand minute"></i></div></div>
+<div aria-live="polite"><button class="primary" id="checkout">Check out <span class="arrow" aria-hidden="true">→</span></button><p class="note" hidden id="confirmation">Checked out at 5:12 PM · Sample record</p></div></section>
+<section class="journal" aria-labelledby="activities"><div class="section-head"><h2 id="activities">Daily activities</h2><button class="secondary" id="add">+ Add activity</button></div>
+<div id="records"></div><div class="total"><span>Total logged</span><b id="total"></b></div></section></div></main>
+<dialog id="editor" aria-labelledby="editor-title"><form id="entry"><h2 id="editor-title">Add activity</h2><label>Activity title<input name="title" required maxlength="120" autofocus></label><label>Time spent (minutes)<input name="minutes" type="number" min="1" max="1440" required></label><div class="actions"><button class="secondary" type="button" id="cancel">Cancel</button><button class="save">Add activity</button></div></form></dialog>
+<script>
+const samples = [
+  ['Reviewed order procedure', 60, 'Read the order SOP and reviewed the steps for processing a new order.'],
+  ['Updated stock list', 30, 'Checked stock quantities and updated the inventory list.']
+];
+const records = document.querySelector('#records');
+const editor = document.querySelector('#editor');
+let totalMinutes = 0;
+function duration(minutes) {
+  return [Math.floor(minutes / 60) ? Math.floor(minutes / 60) + ' h' : '', minutes % 60 ? minutes % 60 + ' min' : ''].filter(Boolean).join(' ');
+}
+function appendRecord(title, minutes, description) {
+  const row = document.createElement('details');
+  row.innerHTML = '<summary class="record"><strong></strong><span class="duration"></span><span class="chevron" aria-hidden="true">›</span></summary><p></p>';
+  row.querySelector('strong').textContent = title;
+  row.querySelector('.duration').textContent = duration(minutes);
+  row.querySelector('p').textContent = description;
+  records.append(row);
+  totalMinutes += minutes;
+  document.querySelector('#total').textContent = duration(totalMinutes);
+}
+samples.forEach(sample => appendRecord(...sample));
+document.querySelector('#add').onclick = () => editor.showModal();
+document.querySelector('#cancel').onclick = () => editor.close();
+document.querySelector('#entry').onsubmit = event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const title = form.elements.title.value.trim();
+  if (!title) { form.elements.title.focus(); return; }
+  appendRecord(title, Number(form.elements.minutes.value), 'Added in this preview.');
+  form.reset();
+  editor.close();
+};
+document.querySelector('#checkout').onclick = event => {
+  event.currentTarget.hidden = true;
+  event.currentTarget.style.display = 'none';
+  document.querySelector('#confirmation').hidden = false;
+};
+</script></body></html>

@@ -2,7 +2,13 @@
 
 Approved direction B, 11 December 2026. On the student’s Today screen, the first glance should answer two questions. When did I check in? What can I do next? The midnight clock panel pairs the server-recorded time with one citron action. Activities sit on a white reading surface alongside or below it. On supervisor screens the student and their records take priority.
 
-See [the responsive student screen](docs/design/shift-responsive.html) and [the original direction comparison](docs/design/style-explorer.html). Both use fictional records. The responsive preview illustrates the Today layout in a checked-in state.
+See [the interactive student screen](docs/design/shift-responsive.html) and [the original direction comparison](docs/design/style-explorer.html). Both use fictional records. The interactive preview focuses on attendance and activity controls. Sample edits last until the page reloads.
+
+### Today composition and feedback
+
+Place the day title and date on one shared baseline above the two work areas. On phones, stack attendance before activities. From 768 px, pair a dark attendance panel with a slightly wider white activity journal, aligned at their upper and lower edges. Give this compact screen a 68rem maximum content width. Keep time and its small analogue clock together, anchored above the primary action. Use the clock face in place of the decorative tick rule on Today. Anchor the activity total below its expandable records.
+
+On a fine pointer, lighten the primary button and move its arrow 4 px over 150 ms. Give activity rows a surface highlight on hover and turn their disclosure chevron when expanded. Touch controls have a brief press response. Keyboard focus appears immediately. With reduced motion enabled, preserve colour, outline and expanded-state cues and remove tweening and press movement.
 
 ## Colour
 

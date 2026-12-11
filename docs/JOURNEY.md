@@ -100,3 +100,17 @@ Generate the PDF on demand from the student's attendance and daily activities ov
 **Problems and fixes.** The original selection mockup had a phone-width cap. A separate responsive preview preserves the comparison and demonstrates tablet and desktop layouts. Physical-device and cross-browser checks remain for implementation. Application builds, automated tests and role-access checks require the application phase.
 
 **Next step.** Wait for the owner's OK before starting Phase 3.
+
+## 5. Shift layout and interaction revision — 11 December 2026
+
+**Request.** Keep the approved colours and give the layout and its controls more character and feedback.
+
+**Change and rationale.** Gave Today a shared date header, paired the attendance time with an analogue dial, and turned the activity list into an expandable journal with a daily total. Added hover, press, focus and reduced-motion states. The preview supports sample checkout and adding activities in memory.
+
+**Files touched.** `DESIGN.md`, `docs/design/shift-responsive.html` and this journey entry.
+
+**How to test.** Reload the preview. Hover or press Check out, expand an activity and use Add activity to update the total. Use Tab and Enter on the same controls. Reload to reset the fictional records.
+
+**Problems and fixes.** The earlier preview used static text for several apparent controls and had large unused areas beside short lines. The revised composition groups related actions and makes the sample controls operable.
+
+**Next step.** Review the revised Phase 2 preview before beginning the landing page.
