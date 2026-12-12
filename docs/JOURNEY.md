@@ -219,3 +219,7 @@ Generate the PDF on demand from the student's attendance and daily activities ov
 **Files touched.** This journey entry and the ignored local configuration. No credentials are included in Git.
 
 **Verification and next step.** GitHub accepted the push. Production deployment, hosted private file transfer and student, academic supervisor and internship supervisor sign-in checks remain pending provider setup. Live verification should include student attendance and export, academic assignment scope, internship SOP management and denied actions for each role.
+
+### Phase 7 Neon setup, 12 December 2026
+
+Applied migrations and seeded the three roles. Verified each stored password hash and assigned role through the dedicated application database login. Production deployment, private Blob and live role tests are pending Vercel setup.
