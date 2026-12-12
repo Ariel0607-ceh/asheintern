@@ -207,3 +207,15 @@ Generate the PDF on demand from the student's attendance and daily activities ov
 **Owner action.** Rotate the previously shared database-owner password in Neon. Use a dedicated non-admin SQL login with membership in the group defined in `db/runtime-grants.sql` for the application. Apply migrations first with a privileged setup connection. Use `DATABASE_URL` for the runtime login, `MIGRATION_DATABASE_URL` only in the migration environment and `CRON_SECRET` for the scheduled cleanup request. Keep credentials in secret settings. No live credentials were changed.
 
 **Next step.** Wait for explicit approval before Phase 7.
+
+## 12. Phase 7 deployment preparation — 12 December 2026
+
+**Request.** Set up Neon, application accounts, private Blob, GitHub and Vercel, deploy, and verify all three roles on the live site.
+
+**Changes.** Pushed main to the specified GitHub repository. Created a Git-ignored local environment file from the example and generated independent session and maintenance secrets. The first deployment needs the owner’s rotated database connection, the three initial account configurations and access to the intended Vercel project.
+
+**Setup order.** Reset the exposed owner role password in the Neon branch. Store the new owner connection locally as MIGRATION_DATABASE_URL. Enter the seed names, login emails and strong passwords for each role plus the student’s placement details. Run the setup script with Node’s --env-file=.env.local option and --seed. Apply db/runtime-grants.sql as the schema owner, then grant membership in asheintern_runtime to a dedicated non-admin SQL login. Use that login’s pooled connection for DATABASE_URL. Import the GitHub repository into Vercel as a Vite project, connect a private Blob store, and set the production app origin, runtime database URL, session secret, cron secret and Blob token. Deploy main after setting the production variables.
+
+**Files touched.** This journey entry and the ignored local configuration. No credentials are included in Git.
+
+**Verification and next step.** GitHub accepted the push. Production deployment, hosted private file transfer and student, academic supervisor and internship supervisor sign-in checks remain pending provider setup. Live verification should include student attendance and export, academic assignment scope, internship SOP management and denied actions for each role.
