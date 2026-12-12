@@ -15,13 +15,14 @@ import { blobRoutes, drainDeletes } from "../server/files.js";
 export function createApp(db, store) {
   const passport = new Passport();
   const app = express();
+  const appOrigin = process.env.APP_ORIGIN?.trim().replace(/\/$/, "");
   app.set("trust proxy", 1);
   app.use(helmet(), express.json({ limit: "100kb" }));
   app.use("/api", (req, res, next) => {
     res.set("Cache-Control", "private, no-store");
     if (
       !["HEAD", "GET"].includes(req.method) &&
-      (!process.env.APP_ORIGIN || req.headers.origin !== process.env.APP_ORIGIN)
+      (!appOrigin || req.headers.origin !== appOrigin)
     )
       return res.sendStatus(403);
     next();

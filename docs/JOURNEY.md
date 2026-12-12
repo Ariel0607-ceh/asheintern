@@ -223,3 +223,5 @@ Generate the PDF on demand from the student's attendance and daily activities ov
 ### Phase 7 Neon setup, 12 December 2026
 
 Applied migrations and seeded the three roles. Verified each stored password hash and assigned role through the dedicated application database login. Production deployment, private Blob and live role tests are pending Vercel setup.
+
+Production served the expected Shift build. Anonymous identity access returned 401. Student, academic supervisor and internship supervisor sign-in each returned 403 before credential verification. Normalized trailing slash and surrounding whitespace in APP_ORIGIN before exact origin comparison.
