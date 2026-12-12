@@ -16,13 +16,17 @@ export function createApp(db, store) {
   const passport = new Passport();
   const app = express();
   const appOrigin = process.env.APP_ORIGIN?.trim().replace(/\/$/, "");
+  const origins = new Set([appOrigin].filter(Boolean));
+  if (process.env.VERCEL_ENV === "production" && process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    origins.add("https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL);
+  }
   app.set("trust proxy", 1);
   app.use(helmet(), express.json({ limit: "100kb" }));
   app.use("/api", (req, res, next) => {
     res.set("Cache-Control", "private, no-store");
     if (
       !["HEAD", "GET"].includes(req.method) &&
-      (!appOrigin || req.headers.origin !== appOrigin)
+      !origins.has(req.headers.origin)
     )
       return res.sendStatus(403);
     next();
