@@ -68,12 +68,24 @@ export function Files({ api, kind, id, editable }) {
         type: file.type,
         size: file.size,
       });
-      await put(grant.pathname, file, {
-        access: "private",
-        token: grant.token,
-        contentType: file.type,
-        onUploadProgress: (e) => setProgress(Math.round(e.percentage)),
-      });
+      if (grant.presignedUrl) {
+        const response = await fetch(grant.presignedUrl, {
+          method: "PUT",
+          headers: {
+            "x-vercel-blob-access": "private",
+            "x-content-type": file.type,
+          },
+          body: file,
+        });
+        if (!response.ok) throw Error("Upload failed. Please try again.");
+      } else {
+        await put(grant.pathname, file, {
+          access: "private",
+          token: grant.token,
+          contentType: file.type,
+          onUploadProgress: (e) => setProgress(Math.round(e.percentage)),
+        });
+      }
       await api(path + "/" + grant.attachment_id + "/finish", "POST", {});
       setFiles(await api(path));
       form.reset();
@@ -116,7 +128,7 @@ export function Files({ api, kind, id, editable }) {
               />
             </label>
             <button disabled={busy}>
-              {busy ? "Uploading " + progress + "%" : "Upload file"}
+              {busy ? (progress ? "Uploading " + progress + "%" : "Uploading…") : "Upload file"}
             </button>
           </form>
           {kind === "sops" && (

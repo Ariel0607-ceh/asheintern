@@ -2,7 +2,7 @@ import express from "express";
 import { randomUUID } from "node:crypto";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { head, get, del } from "@vercel/blob";
+import { head, get, del, issueSignedToken, presignUrl } from "@vercel/blob";
 import { generateClientTokenFromReadWriteToken } from "@vercel/blob/client";
 import { z } from "zod";
 import { recordAccess } from "./access.js";
@@ -97,21 +97,29 @@ export function blobRoutes(db) {
     )
       reject(400);
     const pathname = "attachments/" + randomUUID();
-    const token = await generateClientTokenFromReadWriteToken({
+    const constraints = {
       pathname,
       allowedContentTypes: [v.type],
       maximumSizeInBytes: v.size,
       validUntil: Date.now() + 300000,
+    };
+    const uploadOptions = {
       allowOverwrite: false,
       addRandomSuffix: false,
-    });
+    };
+    const grant = process.env.BLOB_STORE_ID
+      ? await presignUrl(
+          await issueSignedToken({ ...constraints, operations: ["put"] }),
+          { ...constraints, ...uploadOptions, operation: "put", access: "private" },
+        )
+      : { token: await generateClientTokenFromReadWriteToken({ ...constraints, ...uploadOptions }) };
     const row = (
       await db.query(
         `INSERT INTO attachments(${req.parent},uploaded_by,pathname,filename,media_type,size_bytes) VALUES($1,$2,$3,$4,$5,$6) RETURNING attachment_id`,
         [req.parentId, req.user.user_id, pathname, v.filename, v.type, v.size],
       )
     ).rows[0];
-    res.json({ ...row, pathname, token });
+    res.json({ ...row, pathname, ...grant });
   });
   router.post(route + "/:file/finish", async (req, res) => {
     const row = (
