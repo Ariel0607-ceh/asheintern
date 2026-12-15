@@ -227,3 +227,11 @@ Applied migrations and seeded the three roles. Verified each stored password has
 Production served the expected Shift build. Anonymous identity access returned 401. Student, academic supervisor and internship supervisor sign-in each returned 403 before credential verification. Normalized trailing slash and surrounding whitespace in APP_ORIGIN before exact origin comparison.
 
 Vercel reported successful deployment of 6585900. The API now recognizes Vercel's production domain as an exact trusted origin. All nine local tests passed. Live API checks at https://asheintern.vercel.app verified sign-in, session identity, associated students, attendance, activities, SOP listing and logout for all three roles. The student downloaded a PDF logbook for the internship date range. Both supervisors received 403 on the student logbook. User management returned 200 for the internship supervisor and 403 for the other two roles. These checks used authenticated HTTP sessions. Browser interactions and private Blob transfers were outside this verification run.
+
+### Phase 7 browser and private Blob verification, 15 December 2026
+
+All three seeded roles signed in through the live form in Microsoft Edge and opened their workspace sections. The student opened the logbook and academic supervisor screens. Only the internship supervisor saw Accounts.
+
+The initial private PDF upload failed while requesting an upload grant. A rolled-back Neon check confirmed the runtime login could reserve an attachment. Added scoped, five-minute presigned private uploads for Vercel OIDC while retaining read-write token support. All nine local tests and the production build passed. Vercel deployed commit 293a450.
+
+The internship supervisor uploaded a disposable PDF through the SOP form. All three roles retrieved the original PDF bytes, and the student also downloaded the file by clicking its attachment link in Edge. A fresh signed-out browser session received 401 from the app attachment URL and 403 from the direct Blob URL. Deleted the disposable SOP through the UI, which queues the Blob for routine cleanup.
