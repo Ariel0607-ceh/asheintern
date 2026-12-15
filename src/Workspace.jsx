@@ -26,6 +26,7 @@ async function api(path, method = "GET", body) {
       410: "This invitation has expired or was already used.",
 
       429: "Too many attempts. Try again later.",
+      503: "Password recovery is temporarily unavailable. Try again later.",
     };
 
     const details = await result.json().catch(() => ({}));
@@ -34,7 +35,9 @@ async function api(path, method = "GET", body) {
       new Error(
         result.status === 413
           ? "Your 250 MiB upload allowance is full."
-          : messages[result.status] || "Unable to complete this request.",
+          : result.status === 410 && path === "reset-password"
+            ? "This password reset link has expired or was already used."
+            : messages[result.status] || "Unable to complete this request.",
       ),
       { status: result.status, fields: details.fields },
     );
@@ -180,7 +183,56 @@ function Form({ names, onSave, button, values, report }) {
   );
 }
 
+function PasswordRecovery({ reset }) {
+  const [message, setMessage] = useState("");
+  const [sent, setSent] = useState(false);
+  const [token] = useState(() => location.hash.slice(1));
+  useEffect(() => {
+    if (reset && location.hash) history.replaceState(null, "", location.pathname);
+  }, [reset]);
+
+  return (
+    <main id="content" className="workspace wrap">
+      <h1>{reset ? "Choose a new password" : "Forgot password"}</h1>
+      <div className="paper">
+        {reset && !token ? (
+          <p><a href="/forgot-password">Request a password reset link</a></p>
+        ) : sent ? (
+          <p role="status">If an active account uses that email, a reset link will arrive shortly.</p>
+        ) : (
+          <>
+            <p>{reset ? "Use at least 12 characters." : "Enter your account email to receive a password reset link."}</p>
+            <Form
+              names={reset ? ["password"] : ["email"]}
+              button={reset ? "Save new password" : "Send reset link"}
+              report={setMessage}
+              onSave={async (values) => {
+                if (reset) {
+                  await api("reset-password", "POST", { token, ...values });
+                  location.assign("/login?password=updated");
+                } else {
+                  await api("forgot-password", "POST", values);
+                  setSent(true);
+                }
+              }}
+            />
+          </>
+        )}
+        {message && <p role="alert">{message}</p>}
+        {reset && message && <p><a href="/forgot-password">Request a new reset link</a></p>}
+        <p><a href="/login">Back to log in</a></p>
+      </div>
+    </main>
+  );
+}
+
 export function Account({ path }) {
+  if (path === "/forgot-password" || path === "/reset-password")
+    return <PasswordRecovery reset={path === "/reset-password"} />;
+  return <LoginOrRegistration path={path} />;
+}
+
+function LoginOrRegistration({ path }) {
   const [message, setMessage] = useState("");
 
   const signup = path === "/signup",
@@ -221,6 +273,9 @@ export function Account({ path }) {
       </h1>
 
       <div className="paper">
+        {path === "/login" && new URLSearchParams(location.search).get("password") === "updated" && (
+          <p role="status">Password updated. Log in with your new password.</p>
+        )}
         <Form
           names={
             invite
@@ -252,6 +307,7 @@ export function Account({ path }) {
 
           onSave={save}
         />
+        {path === "/login" && <p><a href="/forgot-password">Forgot password?</a></p>}
 
         {invite && (
           <>

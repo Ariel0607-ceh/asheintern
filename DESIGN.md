@@ -1,8 +1,8 @@
 # AsheIntern · Shift
 
-Approved direction B, 11 December 2026. On the student’s Today screen, the first glance should answer two questions. When did I check in? What can I do next? The midnight clock panel pairs the server-recorded time with one citron action. Activities sit on a white reading surface alongside or below it. On supervisor screens the student and their records take priority.
+Approved direction B, 11 December 2026. On the student’s Today screen, the first glance should answer two questions. When did I check in? What can I do next? The midnight clock panel pairs the server-recorded time with one gold action. Activities sit on a white reading surface alongside or below it. On supervisor screens the student and their records take priority.
 
-The AsheIntern wordmark uses Citron (#DDF962) on Midnight. Keep it as replaceable text in the public masthead and footer.
+The supplied AsheIntern wordmark sits on white in the public masthead and footer. The browser tab and installed app use the supplied gold cap and letter icon.
 
 See [the interactive student screen](docs/design/shift-responsive.html) and [the original direction comparison](docs/design/style-explorer.html). Both use fictional records. The interactive preview focuses on attendance and activity controls. Sample edits last until the page reloads.
 
@@ -10,20 +10,20 @@ See [the interactive student screen](docs/design/shift-responsive.html) and [the
 
 Place the day title and date on one shared baseline above the two work areas. On phones, stack attendance before activities. From 768 px, pair a dark attendance panel with a slightly wider white activity journal, aligned at their upper and lower edges. Give this compact screen a 68rem maximum content width. Keep time and its small analogue clock together, anchored above the primary action. Use the clock face in place of the decorative tick rule on Today. Anchor the activity total below its expandable records.
 
-On a fine pointer, give the hovered control a frosted surface with a diagonal white reflection, a fine inset rim and a soft contact shadow. Keep the primary action citron and use a cool translucent tint for rows, secondary buttons and inputs. Confine the 8 px backdrop blur to the hovered control. The tint and rim also work in browsers without backdrop blur. Move the checkout arrow 4 px over 150 ms. Turn each disclosure chevron when expanded. Apply the same highlight on touch press and keyboard focus, keeping the focus outline visible. With reduced motion enabled, preserve the static finish and remove transitions and press movement.
+On a fine pointer, give the hovered control a frosted surface with a diagonal white reflection, a fine inset rim and a soft contact shadow. Keep the primary action gold and use a cool translucent tint for rows, secondary buttons and inputs. Confine the 8 px backdrop blur to the hovered control. The tint and rim also work in browsers without backdrop blur. Move the checkout arrow 4 px over 150 ms. Turn each disclosure chevron when expanded. Apply the same highlight on touch press and keyboard focus, keeping the focus outline visible. With reduced motion enabled, preserve the static finish and remove transitions and press movement.
 
 ## Colour
 
 | Token | Value | Use |
 | --- | --- | --- |
-| Midnight | `#111A37` | Masthead, attendance panel and high-emphasis text on light surfaces |
-| Citron | `#DDF962` | Primary action with Midnight text. Also the small status marker on Midnight. Reserve the largest area of citron for the next action. |
+| Midnight | `#100D39` | Masthead, attendance panel and high-emphasis text on light surfaces |
+| Gold | `#FFDC24` | Primary action with Midnight text. Also the small status marker on Midnight. Reserve the largest area of gold for the next action. |
 | Paper | `#FFFFFF` | Reading surface, inputs and primary text on Midnight |
 | Slate | `#525C72` | Secondary text and input boundaries on Paper |
 | Mist | `#C2CBE1` | Secondary text on Midnight and decorative timing marks |
 | Rule | `#DCE0E8` | Separators between records on Paper |
 
-Use `#A32938` for destructive actions and errors on Paper. Pair errors with a message and a field label. Use a two-pixel Midnight focus outline on light surfaces and Citron on dark surfaces, offset by three pixels. Indicate selection with text weight plus an underline or explicit state label. Preserve visible focus and current-page indicators in forced-colour mode.
+Use `#A32938` for destructive actions and errors on Paper. Pair errors with a message and a field label. Use a two-pixel Midnight focus outline on light surfaces and Gold on dark surfaces, offset by three pixels. Indicate selection with text weight plus an underline or explicit state label. Preserve visible focus and current-page indicators in forced-colour mode.
 
 ## Type and spacing
 

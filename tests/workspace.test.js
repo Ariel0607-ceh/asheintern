@@ -26,6 +26,12 @@ test("authenticated student and supervisor workflows on isolated PostgreSQL", as
       "utf8",
     ),
   );
+  await database.exec(
+    await readFile(
+      new URL("../db/migrations/003_password_recovery.sql", import.meta.url),
+      "utf8",
+    ),
+  );
   const db = {
     query: async (sql, args) => {
       const r = await database.query(sql, args);
@@ -224,4 +230,34 @@ test("authenticated student and supervisor workflows on isolated PostgreSQL", as
     password,
   }).expect(410);
   await student.get("/api/me").expect(401);
+
+  const delivered = new Map();
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(url, "https://api.resend.com/emails");
+    const message = JSON.parse(options.body);
+    delivered.set(message.to[0], message.text.match(/reset-password#([a-f0-9]{64})/)[1]);
+    return new Response(null, { status: 200 });
+  });
+  process.env.RESEND_API_KEY = "test-email-key";
+  process.env.PASSWORD_RESET_FROM = "test@example.test";
+  t.after(() => {
+    delete process.env.RESEND_API_KEY;
+    delete process.env.PASSWORD_RESET_FROM;
+  });
+  await Promise.all(
+    [0, 1, 3].map((index) =>
+      action(request(app), "forgot-password", { email: "account" + index + "@example.test" }).expect(204),
+    ).concat(action(request(app), "forgot-password", { email: "unknown@example.test" }).expect(204)),
+  );
+  assert.equal(delivered.size, 3);
+  const newPassword = randomBytes(24).toString("hex");
+  for (const index of [0, 1, 3]) {
+    const email = "account" + index + "@example.test";
+    const token = delivered.get(email);
+    await action(request(app), "reset-password", { token, password: newPassword }).expect(204);
+    await action(request(app), "reset-password", { token, password: newPassword }).expect(410);
+    await agents[index].get("/api/me").expect(401);
+    await action(request(app), "login", { email, password }).expect(401);
+    await action(request(app), "login", { email, password: newPassword }).expect(200);
+  }
 });

@@ -9,6 +9,7 @@ import pg from "pg";
 import { z } from "zod";
 import PDFDocument from "pdfkit";
 import { randomBytes, createHash } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
 import { recordAccess } from "../server/access.js";
 import { blobRoutes, drainDeletes } from "../server/files.js";
 
@@ -46,15 +47,19 @@ export function createApp(db, store) {
     }),
   );
   app.use(passport.initialize(), passport.session());
-  passport.serializeUser((user, done) => done(null, user.user_id));
-  passport.deserializeUser(async (id, done) => {
+  passport.serializeUser((user, done) =>
+    done(null, { id: user.user_id, version: user.auth_version }),
+  );
+  passport.deserializeUser(async (identity, done) => {
+    const { id, version } =
+      typeof identity === "number" ? { id: identity, version: 0 } : identity;
     try {
       done(
         null,
         (
           await db.query(
-            "SELECT user_id,name,email,role FROM users WHERE user_id=$1 AND deactivated_at IS NULL",
-            [id],
+            "SELECT user_id,name,email,role FROM users WHERE user_id=$1 AND auth_version=$2 AND deactivated_at IS NULL",
+            [id, version],
           )
         ).rows[0] || false,
       );
@@ -118,7 +123,9 @@ export function createApp(db, store) {
   function fail(code) {
     throw Object.assign(new Error(), { status: code });
   }
-  app.use(["/api/login", "/api/signup"], async (req, res, next) => {
+  const digest = (value) => createHash("sha256").update(value).digest("hex");
+  const resetToken = z.string().regex(/^[a-f0-9]{64}$/);
+  app.use(["/api/login", "/api/signup", "/api/forgot-password", "/api/reset-password"], async (req, res, next) => {
     const count = await db.query(
       `INSERT INTO auth_limits(key,period,hits) VALUES($1,date_trunc('hour',now()),1)
     ON CONFLICT(key) DO UPDATE SET hits=CASE WHEN auth_limits.period=excluded.period THEN auth_limits.hits+1 ELSE 1 END,period=excluded.period RETURNING hits`,
@@ -130,6 +137,65 @@ export function createApp(db, store) {
   app.post("/api/login", passport.authenticate("local"), (req, res) =>
     res.json({ ok: true }),
   );
+  app.post("/api/forgot-password", async (req, res) => {
+    const address = email.parse(req.body?.email);
+    const { RESEND_API_KEY, PASSWORD_RESET_FROM } = process.env;
+    const resetOrigin = appOrigin || [...origins][0];
+    if (!RESEND_API_KEY || !PASSWORD_RESET_FROM || !resetOrigin) fail(503);
+    const started = Date.now();
+    const token = randomBytes(32).toString("hex");
+    const tokenDigest = digest(token);
+    const reservation = await db.query(
+      `UPDATE users SET reset_token_digest=$1, reset_expires_at=now()+interval '30 minutes'
+       WHERE email=$2 AND deactivated_at IS NULL
+       AND (reset_expires_at IS NULL OR reset_expires_at <= now()+interval '25 minutes')
+       RETURNING user_id`,
+      [tokenDigest, address],
+    );
+    if (reservation.rowCount) {
+      const resetUrl = new URL("/reset-password#" + token, resetOrigin);
+      try {
+        const delivery = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer " + RESEND_API_KEY,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            from: PASSWORD_RESET_FROM,
+            to: [address],
+            subject: "Reset your AsheIntern password",
+            text: "Open this link within 30 minutes to reset your password:\n\n" +
+              resetUrl.href + "\n\nIf you did not request this, you can ignore this email.",
+          }),
+          signal: AbortSignal.timeout(2800),
+        });
+        if (!delivery.ok) throw new Error("Email provider rejected the request");
+      } catch {
+        console.warn("Password reset email delivery failed.");
+        await db.query(
+          "UPDATE users SET reset_token_digest=NULL, reset_expires_at=NULL WHERE reset_token_digest=$1",
+          [tokenDigest],
+        );
+      }
+    }
+    await delay(Math.max(0, 3000 - (Date.now() - started)));
+    res.sendStatus(204);
+  });
+  app.post("/api/reset-password", async (req, res) => {
+    const values = z.object({ token: resetToken, password }).strict().parse(req.body);
+    const tokenDigest = digest(values.token);
+    const conditions = "reset_token_digest=$1 AND reset_expires_at>now() AND deactivated_at IS NULL";
+    if (!(await db.query("SELECT 1 FROM users WHERE " + conditions, [tokenDigest])).rowCount)
+      fail(410);
+    const result = await db.query(
+      `UPDATE users SET password_hash=$2, auth_version=auth_version+1,
+        reset_token_digest=NULL, reset_expires_at=NULL WHERE ${conditions}`,
+      [tokenDigest, await bcrypt.hash(values.password, 12)],
+    );
+    if (!result.rowCount) fail(410);
+    res.sendStatus(204);
+  });
   app.get("/api/maintenance/storage", async (req, res) => {
     if (
       !process.env.CRON_SECRET ||
@@ -184,7 +250,6 @@ export function createApp(db, store) {
     });
     res.sendStatus(201);
   });
-  const digest = (value) => createHash("sha256").update(value).digest("hex");
   app.post("/api/accept", async (req, res) => {
     const v = z
       .object({

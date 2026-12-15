@@ -235,3 +235,11 @@ All three seeded roles signed in through the live form in Microsoft Edge and ope
 The initial private PDF upload failed while requesting an upload grant. A rolled-back Neon check confirmed the runtime login could reserve an attachment. Added scoped, five-minute presigned private uploads for Vercel OIDC while retaining read-write token support. All nine local tests and the production build passed. Vercel deployed commit 293a450.
 
 The internship supervisor uploaded a disposable PDF through the SOP form. All three roles retrieved the original PDF bytes, and the student also downloaded the file by clicking its attachment link in Edge. A fresh signed-out browser session received 401 from the app attachment URL and 403 from the direct Blob URL. Deleted the disposable SOP through the UI, which queues the Blob for routine cleanup.
+
+### Blue and gold branding and account recovery, 15 December 2026
+
+Replaced the site wordmark, tab icon and installed app icons with the supplied artwork. Updated the Shift palette to Midnight blue and Gold. Added email-based password recovery to the shared login for students, academic supervisors and internship supervisors.
+
+Reset links expire after 30 minutes and work once. A completed reset invalidates prior sessions and requires the account holder to log in with a password of at least 12 characters. The existing passwords were kept. Applied the additive migration to Neon and verified the application login could read the recovery schema. Tests exercised all three roles with a mocked email provider, including rejection of reused links and old sessions.
+
+Production email delivery requires a verified Resend sending domain and the Production variables RESEND_API_KEY and PASSWORD_RESET_FROM in Vercel, followed by redeployment.

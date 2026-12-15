@@ -1,7 +1,7 @@
 .workspace {
   padding-block: 2rem 5rem;
   color: var(--navy);
-  --surface-shadow: 0 2px 4px #111a3708, 0 8px 24px #111a3708;
+  --surface-shadow: 0 2px 4px #100d3908, 0 8px 24px #100d3908;
 }
 .workspace > .spread {color:var(--navy);gap:1rem;align-items:baseline}
 .workspace > .spread button {flex-shrink:0}
@@ -28,7 +28,7 @@
   gap:.35rem;
 }
 .workspace nav button {border-color:transparent;font-weight:600}
-.workspace nav [aria-pressed="true"] {--fill:#263657;--glint:#ffffff30}
+.workspace nav [aria-pressed="true"] {--fill:#292260;--glint:#ffffff30}
 .workspace button,
 .workspace input,
 .workspace select,
@@ -61,13 +61,13 @@
 .workspace article > button + button {margin-inline-start:.4rem}
 .workspace :is(button,summary) {touch-action:manipulation}
 .workspace :is(button,summary):focus-visible {outline:2px solid var(--navy);outline-offset:3px}
-.workspace .clock-panel :focus-visible {outline:2px solid var(--citron);outline-offset:3px}
+.workspace .clock-panel :focus-visible {outline:2px solid var(--gold);outline-offset:3px}
 .workspace button:disabled {opacity:.65;cursor:wait}
 @media(hover:hover) and (pointer:fine){
   .workspace :is(button:not(.glass),summary):hover {
     background:linear-gradient(120deg,#ffffffcc,transparent 55%),#e9edf3;
     color:var(--navy);
-    box-shadow:inset 0 0 0 1px #111a371c;
+    box-shadow:inset 0 0 0 1px #100d391c;
   }
 }
 @media(prefers-reduced-motion:no-preference){
@@ -106,7 +106,7 @@
 }
 .workspace .button {
   color: var(--navy);
-  --fill: #ddf962;
+  --fill: #ffdc24;
 }
 .recorded-time {
   display: block;

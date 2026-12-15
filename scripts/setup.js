@@ -38,6 +38,17 @@ try {
     );
     await client.query("INSERT INTO migrations VALUES(2)");
   }
+  if (
+    !(await client.query("SELECT 1 FROM migrations WHERE version=3")).rowCount
+  ) {
+    await client.query(
+      await readFile(
+        new URL("../db/migrations/003_password_recovery.sql", import.meta.url),
+        "utf8",
+      ),
+    );
+    await client.query("INSERT INTO migrations VALUES(3)");
+  }
   if (process.argv.includes("--seed")) {
     const ids = {};
     for (const role of ["sv_internship", "sv_academic", "student"]) {

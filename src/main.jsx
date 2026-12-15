@@ -11,7 +11,7 @@ const roles = [
 const activities = [['Reviewed order procedure', '1 h'], ['Updated stock list', '30 min']];
 const tabs = ['Attendance', 'Activities', 'Logbook'];
 function Wordmark() {
-  return <a href="/" className="brand" aria-label="AsheIntern home">AsheIntern</a>;
+  return <a href="/" className="brand glass" aria-label="AsheIntern home"><img src="/ashe-wordmark.png" width="588" height="182" alt="AsheIntern" /></a>;
 }
 function InstallButton() {
   const [prompt, setPrompt] = useState(null);
@@ -69,7 +69,7 @@ function Landing() {
   </main><footer><div className="wrap mast"><Wordmark/><a className="navlink glass" href="/privacy.html">Privacy notice</a><a className="navlink glass" href="#content">Back to top ↑</a></div></footer></>;
 }
 const path = window.location.pathname.replace(/\/$/, '') || '/';
-const content = path === '/' ? <Landing/> : path==='/workspace'?<><header><div className="wrap mast"><Wordmark/><InstallButton/><a href="/privacy.html">Privacy notice</a></div></header><Workspace/></>:['/login','/signup','/invite'].includes(path)
+const content = path === '/' ? <Landing/> : path==='/workspace'?<><header><div className="wrap mast"><Wordmark/><InstallButton/><a href="/privacy.html">Privacy notice</a></div></header><Workspace/></>:['/login','/signup','/invite','/forgot-password','/reset-password'].includes(path)
   ? <><Header/><Account path={path}/></> : <main id="content" className="wrap entry"><h1>Page unavailable</h1><a className="button glass" href="/">Return to AsheIntern</a></main>;
 createRoot(document.getElementById('root')).render(<><a className="skip" href="#content">Skip to content</a>{content}</>);
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
