@@ -11,7 +11,7 @@ const roles = [
 const activities = [['Reviewed order procedure', '1 h'], ['Updated stock list', '30 min']];
 const tabs = ['Attendance', 'Activities', 'Logbook'];
 function Wordmark() {
-  return <a href="/" className="brand glass" aria-label="AsheIntern home"><img src="/ashe-wordmark.png" width="588" height="182" alt="AsheIntern" /></a>;
+  return <a href="/" className="brand glass" aria-label="AsheIntern home"><img src="/ashe-wordmark.png?v=2" width="588" height="182" alt="AsheIntern" /></a>;
 }
 function InstallButton() {
   const [prompt, setPrompt] = useState(null);

@@ -243,3 +243,5 @@ Replaced the site wordmark, tab icon and installed app icons with the supplied a
 Reset links expire after 30 minutes and work once. A completed reset invalidates prior sessions and requires the account holder to log in with a password of at least 12 characters. The existing passwords were kept. Applied the additive migration to Neon and verified the application login could read the recovery schema. Tests exercised all three roles with a mocked email provider, including rejection of reused links and old sessions.
 
 Production email delivery requires a verified Resend sending domain and the Production variables RESEND_API_KEY and PASSWORD_RESET_FROM in Vercel, followed by redeployment.
+
+Removed the white background from both brand assets. The wordmark retains its white lettering, and the app icon retains its rounded navy tile. Versioned the asset URLs to refresh cached logos and favicons.

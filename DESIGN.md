@@ -2,7 +2,7 @@
 
 Approved direction B, 11 December 2026. On the student’s Today screen, the first glance should answer two questions. When did I check in? What can I do next? The midnight clock panel pairs the server-recorded time with one gold action. Activities sit on a white reading surface alongside or below it. On supervisor screens the student and their records take priority.
 
-The supplied AsheIntern wordmark sits on white in the public masthead and footer. The browser tab and installed app use the supplied gold cap and letter icon.
+The supplied AsheIntern wordmark has a transparent background in the public masthead and footer. The browser tab and installed app use the supplied gold cap and letter icon.
 
 See [the interactive student screen](docs/design/shift-responsive.html) and [the original direction comparison](docs/design/style-explorer.html). Both use fictional records. The interactive preview focuses on attendance and activity controls. Sample edits last until the page reloads.
 
