@@ -245,3 +245,5 @@ Reset links expire after 30 minutes and work once. A completed reset invalidates
 Production email delivery requires a verified Resend sending domain and the Production variables RESEND_API_KEY and PASSWORD_RESET_FROM in Vercel, followed by redeployment.
 
 Removed the white background from both brand assets. The wordmark retains its white lettering, and the app icon retains its rounded navy tile. Versioned the asset URLs to refresh cached logos and favicons.
+
+Added opaque navy home-screen icons and an Android maskable icon after a launcher placed the transparent icon inside a white tile. Verified the gold artwork fits Android's maskable safe zone. The browser favicon remains transparent.
