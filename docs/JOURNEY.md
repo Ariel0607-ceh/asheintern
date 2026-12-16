@@ -251,3 +251,9 @@ Added opaque navy home-screen icons and an Android maskable icon after a launche
 ### Live password reset verification, 17 December 2026
 
 A newly registered dummy student requested a password reset from the production login in Edge. The email arrived from no-reply@mail.wpmlibrary.online. The reset link worked once, the replacement password signed in, and the previous password was rejected. Deactivated the dummy student after the test. The three main accounts were not used or changed.
+
+### Editable Word logbook export
+
+Replaced the student PDF download with an editable DOCX based on the supplied UiTM Practical Training Log Book. Retained the cover, bilingual guidance and contents, dated activity table and supervisor signature fields. The export fills the student and assigned supervisor details and groups recorded attendance and activities by day in the selected range. Signature fields, the organization address and the academic co-supervisor field are editable blanks. Sample identities, records and screenshots were removed from the server template.
+
+Verified the download and access rules in the app tests. Opened and rendered both populated and empty exports in Microsoft Word using fictional data.

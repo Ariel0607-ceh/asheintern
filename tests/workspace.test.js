@@ -6,6 +6,7 @@ import { PGlite } from "@electric-sql/pglite";
 import request from "supertest";
 import bcrypt from "bcryptjs";
 import session from "express-session";
+import JSZip from "jszip";
 import { createApp } from "../api/index.js";
 import { drainDeletes } from "../server/files.js";
 
@@ -93,7 +94,7 @@ test("authenticated student and supervisor workflows on isolated PostgreSQL", as
   const entry = {
     date: "2026-12-11",
     title: "Order review",
-    description: "Read procedure",
+    description: "Read procedure & checked <items>\nFollow-up",
     hours_spent: 1,
   };
   await action(student, base + "activities", entry).expect(204);
@@ -107,11 +108,29 @@ test("authenticated student and supervisor workflows on isolated PostgreSQL", as
     (await academic.get("/api/" + base + "activities")).body[0].edited,
     true,
   );
-  await student
+  const logbook = await student
     .get("/api/" + base + "logbook?from=2026-01-01&to=2026-12-31")
-    .expect("Content-Type", /pdf/)
+    .buffer(true)
+    .parse((response, callback) => {
+      const chunks = [];
+      response.on("data", (chunk) => chunks.push(chunk));
+      response.on("end", () => callback(null, Buffer.concat(chunks)));
+      response.on("error", callback);
+    })
+    .expect("Content-Type", /wordprocessingml\.document/)
+    .expect("Content-Disposition", /internship-logbook\.docx/)
     .expect(200);
+  const document = await (await JSZip.loadAsync(logbook.body)).file("word/document.xml").async("string");
+  const text = [...document.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>/g)]
+    .map(([, value]) => value).join("");
+  assert.match(text, /PRACTICAL TRAINING LOG BOOK/);
+  assert.match(text, /SIGNATURE OF THE INDUSTRIAL SUPERVISOR/);
+  assert.match(document, /Order review \(2\.00 h\)/);
+  assert.match(document, /Read procedure &amp; checked &lt;items&gt;<\/w:t><w:br\/>/);
+  assert.doesNotMatch(document, /\{\{[A-Z_]+\}\}/);
   await academic.get("/api/" + base + "logbook").expect(403);
+  await owner.get("/api/" + base + "logbook").expect(403);
+  await other.get("/api/" + base + "logbook").expect(403);
   for (const agent of [student, academic]) {
     await action(agent, "sops", {}).expect(403);
     await agent.get("/api/users").expect(403);

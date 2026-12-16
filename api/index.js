@@ -7,11 +7,11 @@ import { Strategy } from "passport-local";
 import bcrypt from "bcryptjs";
 import pg from "pg";
 import { z } from "zod";
-import PDFDocument from "pdfkit";
 import { randomBytes, createHash } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { recordAccess } from "../server/access.js";
 import { blobRoutes, drainDeletes } from "../server/files.js";
+import { exportLogbook } from "../server/logbook.js";
 
 export function createApp(db, store) {
   const passport = new Passport();
@@ -461,40 +461,38 @@ export function createApp(db, store) {
       date.parse(req.query.to),
     ];
     if (range[1] > range[2]) fail(400);
-    const [attendance, activities] = await Promise.all(
-      ["attendance", "daily_activities"].map((t) =>
-        db.query(
-          `SELECT *,to_char(date,'YYYY-MM-DD') AS day FROM ${t} WHERE student_id=$1 AND date BETWEEN $2 AND $3 ORDER BY date`,
-          range,
-        ),
+    const [details, attendance, activities] = await Promise.all([
+      db.query(
+        `SELECT s.matric_no, s.programme,
+                to_char(s.start_date,'YYYY-MM-DD') AS start_day,
+                to_char(s.end_date,'YYYY-MM-DD') AS end_day,
+                industry.name AS industrial_supervisor,
+                academic.name AS academic_supervisor
+         FROM students s
+         LEFT JOIN users industry ON industry.user_id=s.internship_sv_id
+         LEFT JOIN users academic ON academic.user_id=s.academic_sv_id
+         WHERE s.student_id=$1`,
+        [req.student.student_id],
       ),
-    );
-    res.attachment("internship-logbook.pdf");
-    const pdf = new PDFDocument();
-    pdf.pipe(res);
-    pdf
-      .fontSize(20)
-      .text("Internship logbook")
-      .fontSize(12)
-      .text(req.user.name)
-      .text(range.slice(1).join(" to "))
-      .moveDown()
-      .text("Attendance");
-    attendance.rows.forEach((r) =>
-      pdf.text(
-        [r.day, r.time_source, r.status, r.check_in, r.check_out, r.remarks]
-          .filter(Boolean)
-          .join("   "),
+      db.query(
+        `SELECT to_char(date,'YYYY-MM-DD') AS day, status, time_source, remarks,
+                left(check_in::text,5) AS check_in, left(check_out::text,5) AS check_out
+         FROM attendance WHERE student_id=$1 AND date BETWEEN $2 AND $3 ORDER BY date`,
+        range,
       ),
+      db.query(
+        `SELECT to_char(date,'YYYY-MM-DD') AS day, title, description, hours_spent
+         FROM daily_activities WHERE student_id=$1 AND date BETWEEN $2 AND $3 ORDER BY date, activity_id`,
+        range,
+      ),
+    ]);
+    if (!details.rowCount) fail(404);
+    const docx = await exportLogbook(
+      { ...details.rows[0], name: req.user.name },
+      attendance.rows,
+      activities.rows,
     );
-    pdf.moveDown().text("Daily activities");
-    activities.rows.forEach((r) =>
-      pdf
-        .text(r.day + "   " + r.title + "   " + r.hours_spent + " h")
-        .text(r.description)
-        .moveDown(),
-    );
-    pdf.end();
+    res.attachment("internship-logbook.docx").send(docx);
   });
   app.get("/api/sops", async (req, res) =>
     res.json((await db.query("SELECT * FROM sop ORDER BY title")).rows),

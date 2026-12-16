@@ -4,7 +4,7 @@ import './style.css';
 import {Account,Workspace} from './Workspace.jsx';
 
 const roles = [
-  ['Student', 'Check in and out, record the work you did and read the company SOPs. Choose a date range to download your own logbook as a PDF.'],
+  ['Student', 'Check in and out, record the work you did and read the company SOPs. Choose a date range to download your own editable Word logbook.'],
   ['Academic supervisor', 'Accept a student’s invitation to review their attendance and daily activities. You can also read the company SOPs.'],
   ['Internship supervisor', 'Review student attendance and activities, maintain the SOP library and deactivate accounts when access ends.']
 ];
@@ -51,7 +51,7 @@ function DayPreview() {
           <div className="clockline"><strong>8:42 <small>AM</small></strong><span className="dial" aria-hidden="true"><i/><i/></span></div>
           <div className="sample-foot">Kuala Lumpur time</div></>
           : selected === 1 ? <><h3>Daily activities</h3>{activities.map(([name, time]) => <div className="sample-row" key={name}><span>{name}</span><b>{time}</b></div>)}<div className="sample-foot">Total logged · 1 h 30 min</div></>
-          : <><h3>Logbook PDF</h3><div className="sample-row"><span>Date range</span><b>11 Dec 2026</b></div><div className="sample-row"><span>Daily activities</span><b>2 entries</b></div><div className="sample-foot">Includes attendance and activity notes</div></>}
+          : <><h3>Word logbook</h3><div className="sample-row"><span>Date range</span><b>11 Dec 2026</b></div><div className="sample-row"><span>Daily activities</span><b>2 entries</b></div><div className="sample-foot">Includes attendance and activity notes</div></>}
       </div></div>
   </section>;
 }
@@ -61,7 +61,7 @@ function Header() {
 function Landing() {
   return <><Header/><main id="content"><div className="hero"><div className="wrap layout">
     <div className="intro"><h1>From check-in<br/>to logbook.</h1>
-      <p>Record your attendance and daily work during your internship. When your logbook is due, choose the dates and download the PDF.</p>
+      <p>Record your attendance and daily work during your internship. When your logbook is due, choose the dates and download an editable Word document.</p>
       <div className="links"><a className="button glass" href="/signup">Create student account <span aria-hidden="true">↗</span></a><a className="quiet glass" href="#roles">Explore roles <span aria-hidden="true">↓</span></a></div>
     </div><DayPreview/></div></div>
     <section id="roles" className="roles wrap"><h2>Who uses AsheIntern?</h2>

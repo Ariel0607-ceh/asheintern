@@ -758,7 +758,7 @@ export function Workspace() {
             <input name="to" type="date" required />
           </label>
 
-          <button className="button glass">Download PDF</button>
+          <button className="button glass">Download Word document</button>
         </form>
       )}
 

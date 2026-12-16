@@ -1,4 +1,9 @@
 {
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "server/templates/*.docx"
+    }
+  },
   "rewrites": [
     {
       "source": "/api/:path*",
