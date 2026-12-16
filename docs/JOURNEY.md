@@ -247,3 +247,7 @@ Production email delivery requires a verified Resend sending domain and the Prod
 Removed the white background from both brand assets. The wordmark retains its white lettering, and the app icon retains its rounded navy tile. Versioned the asset URLs to refresh cached logos and favicons.
 
 Added opaque navy home-screen icons and an Android maskable icon after a launcher placed the transparent icon inside a white tile. Verified the gold artwork fits Android's maskable safe zone. The browser favicon remains transparent.
+
+### Live password reset verification, 17 December 2026
+
+A newly registered dummy student requested a password reset from the production login in Edge. The email arrived from no-reply@mail.wpmlibrary.online. The reset link worked once, the replacement password signed in, and the previous password was rejected. Deactivated the dummy student after the test. The three main accounts were not used or changed.
