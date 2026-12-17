@@ -151,7 +151,10 @@
 .landing-features h3 { margin-top: 1rem; }
 .landing-features p, .landing-role-list p { color: var(--marketing-muted); line-height: 1.65; margin-top: .55rem; max-width: 57ch; }
 
-.landing-tutorial { background: var(--marketing-lavender); }
+.landing-tutorial {
+  background: var(--marketing-lavender);
+  padding-block: clamp(2.75rem, 4.4vw, 4rem);
+}
 .landing-demo {
   display: grid;
   grid-template-columns: minmax(0, .9fr) minmax(0, 1.45fr);
@@ -203,7 +206,7 @@
 .demo-window-bar span + span { color: #5a527b; font-weight: 600; }
 .demo-play { margin-top: 1rem; }
 .demo-live { position: relative; }
-.demo-live-viewport { max-height: clamp(23rem, 53svh, 34rem); overflow: auto; overscroll-behavior: contain; }
+.demo-live-viewport { max-height: clamp(22rem, 44svh, 29rem); overflow: auto; overscroll-behavior: contain; }
 .demo-live-viewport .workspace { width: calc(100% - 2rem); padding-block: 1rem 1.5rem; }
 .demo-live-viewport .workspace-demo-title { font-size: clamp(1.65rem, 4vw, 2.45rem); line-height: 1; }
 .demo-live-viewport .workspace h2 { margin-top: 1rem; }
@@ -335,4 +338,5 @@
   .landing-features h3 { grid-area: 1 / 1; }
   .landing-features p { grid-column: 1 / -1; }
   .landing-demo { margin-top: 1.5rem; }
+  .demo-live-viewport { max-height: clamp(17rem, 45svh, 22rem); }
 }
