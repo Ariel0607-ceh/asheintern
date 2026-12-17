@@ -263,3 +263,7 @@ Verified the download and access rules in the app tests. Opened and rendered bot
 The editable logbook now embeds each ready private activity photo directly below its own activity. Photos are converted to Word-compatible JPEGs at export time. The export only requests attachments on the student's activities in the selected date range. The local checks cover multiple photos, two activities on the same day, pending uploads and photos outside the authorized export. A synthetic export opened in Microsoft Word with its images embedded.
 
 **Live verification, 17 December 2026.** A disposable student uploaded two distinct photos to two activities on the same day through the production site. The downloaded Word logbook contained each photo directly beneath its matching editable activity. The dummy student was deactivated, the two test activities were removed, and their photos were queued for Blob cleanup. The three main accounts were untouched.
+
+### Public landing page redesign
+
+Rebuilt the landing page around a blue-and-gold hero with a generated internship photograph. Added About and a guided sample workspace covering attendance, activities, SOPs and Word logbook export. Retained the role descriptions and the public registration and login routes. The walkthrough runs only on visitor interaction and supports reduced-motion preferences. Verified the browser layout and walkthrough from 320 px through 1440 px.

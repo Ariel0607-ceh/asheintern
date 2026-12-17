@@ -4,6 +4,8 @@ Approved direction B, 11 December 2026. On the student’s Today screen, the fir
 
 The supplied AsheIntern wordmark has a transparent background in the public masthead and footer. The browser tab and installed app use the supplied gold cap and letter icon.
 
+The public landing page uses a midnight hero with gold serif emphasis and an editorial internship photograph. The About section explains the placement workflow before visitors reach the guided demo. The demo uses fictional records and gives visitors control of the attendance, activities, SOP and Word logbook steps. Motion plays on entry or when a visitor acts and is suppressed for reduced-motion preferences.
+
 See [the interactive student screen](docs/design/shift-responsive.html) and [the original direction comparison](docs/design/style-explorer.html). Both use fictional records. The interactive preview focuses on attendance and activity controls. Sample edits last until the page reloads.
 
 ### Today composition and feedback
