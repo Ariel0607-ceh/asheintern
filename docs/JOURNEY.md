@@ -272,8 +272,8 @@ Rebuilt the landing page around a blue-and-gold hero with a generated internship
 
 Aligned the masthead, hero, sections and footer to shared page gutters and column lines. Reworked the first-screen hero spacing for desktop and compact phones, stacked the portrait-tablet layout, and moved the registration action into Roles to eliminate the separate short closing section. The About content and sample walkthrough remain accessible on the public landing page.
 
-### SOP-first landing and workspace walkthrough, 18 December 2026
+### SOP landing, workspace walkthrough and sign-in verification
 
-The public landing page introduces the SOP library before the internship tools and removes the check-in overlay from the hero photograph. The guided demo uses the real workspace screens and isolated fictional data. It shows SOP search, attendance, activity entry, and Word export date selection with a cursor that visitors can stop.
+The production landing page leads with the company SOP library and uses the hero photograph without a check-in overlay. The main sign-in action opens the SOP library after authentication. Attendance, activities, supervision and Word export remain available from the student workspace. The walkthrough shows the same workspace screens and labels with fictional records and a slower cursor with a trailing effect. Workspace changes that affect a demonstrated flow should also update the sample data and cursor targets.
 
-Replaced the draft with an English and Bahasa Melayu privacy notice based on the app's current data handling and the company's published contact details. Verified the three existing accounts through the production login form without changing their details. Sign-in failures now show clearer feedback. The support copy of the sign-in details is local and ignored by Git.
+The English and Bahasa Melayu privacy notice is available from the footer and uses Ashe Enterprise's published contact details. On 18 December 2026, the student, internship supervisor and academic supervisor each signed in successfully through the live browser form and reached their workspace. Sign-in failures now show clearer feedback. The credential reference stays local and is ignored by Git. This follow-up used only fictional demo data.

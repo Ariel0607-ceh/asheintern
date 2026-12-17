@@ -211,14 +211,36 @@
 .demo-live-viewport .workspace-demo-title { font-size: clamp(1.65rem, 4vw, 2.45rem); line-height: 1; }
 .demo-live-viewport .workspace h2 { margin-top: 1rem; }
 .demo-live-viewport .workspace nav { margin-top: .85rem; }
-.walkthrough-cursor {
+.walkthrough-pointer {
   position: absolute;
   inset: 0 auto auto 0;
   z-index: 2;
   pointer-events: none;
-  filter: drop-shadow(0 1px 3px #100d3966);
-  transition: transform 420ms cubic-bezier(.22, 1, .36, 1);
 }
+.walkthrough-cursor, .walkthrough-trail {
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform: translate(var(--cursor-x), var(--cursor-y));
+}
+.walkthrough-cursor {
+  filter: drop-shadow(0 1px 3px #100d3966);
+  transition: transform var(--cursor-travel) cubic-bezier(.24, .74, .24, 1);
+}
+.walkthrough-trail {
+  width: .36rem;
+  height: .36rem;
+  border-radius: 50%;
+  background: #b97500;
+  opacity: 0;
+  transition: transform var(--cursor-travel) cubic-bezier(.24, .74, .24, 1) 75ms, opacity 160ms ease;
+}
+.walkthrough-trail:nth-child(2) {
+  width: .25rem;
+  height: .25rem;
+  transition-delay: 145ms, 0ms;
+}
+.walkthrough-pointer[data-moving="true"] .walkthrough-trail:first-child { opacity: .48; }
+.walkthrough-pointer[data-moving="true"] .walkthrough-trail:nth-child(2) { opacity: .26; }
 .walkthrough-cursor svg { display: block; width: 1.65rem; height: 1.9rem; transform: translate(-3px,-2px); }
 .walkthrough-cursor[data-click="true"]::after {
   position: absolute;
@@ -250,6 +272,7 @@
 .landing-footer { border-top: 1px solid #ffffff25; }
 .landing-footer .mast { min-height: 4.8rem; }
 .landing-footer .brand img { width: 8rem; }
+.landing-footer .footer-privacy { color: #d5d0e7; font-weight: 500; }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .landing-hero-visual:hover img { transform: scale(1.025); }
@@ -264,6 +287,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .landing .glass:is(:hover, :active) { transform: none; }
+  .walkthrough-pointer { display: none; }
 }
 @media (max-width: 860px) {
   .landing-intro h1 { font-size: clamp(2.8rem, 6.25vw, 4.35rem); }

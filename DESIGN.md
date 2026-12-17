@@ -6,6 +6,8 @@ The supplied AsheIntern wordmark has a transparent background in the public mast
 
 The public landing page leads with the SOP library and uses a midnight hero with gold serif emphasis and an editorial internship photograph. About explains the SOP workflow and the supporting internship tools. The walkthrough renders the same workspace controls with fictional records and a cursor that demonstrates search, attendance, activities and Word export. Visitors start or stop each demonstration and can use the sample controls directly. Motion follows reduced-motion preferences.
 
+When updating a workspace section shown in the public walkthrough, keep the demo on the shared workspace component and shared section labels. Update its fictional data, instructions and cursor targets for any changed workflow, then run that demonstration at phone and desktop widths.
+
 See [the interactive student screen](docs/design/shift-responsive.html) and [the original direction comparison](docs/design/style-explorer.html). Both use fictional records. The interactive preview focuses on attendance and activity controls. Sample edits last until the page reloads.
 
 ### Today composition and feedback

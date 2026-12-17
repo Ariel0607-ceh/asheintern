@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Workspace } from "./Workspace.jsx";
+import { Workspace, workspaceSectionLabels } from "./Workspace.jsx";
 
 const day = () => new Intl.DateTimeFormat("en-CA", {
   timeZone: "Asia/Kuala_Lumpur", year: "numeric", month: "2-digit", day: "2-digit",
@@ -42,11 +42,13 @@ function sampleWorkspace() {
 }
 
 const steps = [
-  { tab: "sops", label: "SOP library", title: "Find a company procedure", text: "Search the SOP library by task or category, then read the procedure on the page." },
-  { tab: "attendance", label: "Attendance", title: "Record your check-in", text: "Choose an attendance status and check in. The workspace shows your recorded time." },
-  { tab: "activities", label: "Daily activities", title: "Save a daily activity", text: "Enter the date, task, description, and hours. You can attach photos to saved activities in your account." },
-  { tab: "logbook", label: "Word logbook", title: "Choose your export dates", text: "Select a date range for an editable Word logbook with your attendance, activities, and photos." },
+  { tab: "sops", title: "Find a company procedure", text: "Search the SOP library by task or category, then read the procedure on the page." },
+  { tab: "attendance", title: "Record your check-in", text: "Choose an attendance status and check in. The workspace shows your recorded time." },
+  { tab: "activities", title: "Save a daily activity", text: "Enter the date, task, description, and hours. You can attach photos to saved activities in your account." },
+  { tab: "logbook", title: "Choose your export dates", text: "Select a date range for an editable Word logbook with your attendance, activities, and photos." },
 ];
+const travelTime = 850;
+const actionPause = 330;
 
 function setInput(input, value) {
   const prototype = input.ownerDocument.defaultView[input.tagName === "TEXTAREA" ? "HTMLTextAreaElement" : "HTMLInputElement"].prototype;
@@ -101,14 +103,12 @@ export function WorkspaceWalkthrough() {
       rect = element.getBoundingClientRect();
       const stage = frame.current.getBoundingClientRect();
       const position = { x: rect.left - stage.left + Math.min(rect.width / 2, 56), y: rect.top - stage.top + rect.height / 2 };
-      if (!reduced) setCursor({ ...position, click: false });
-      await advance(460);
+      if (!reduced) setCursor({ ...position, moving: true, click: false });
+      await advance(travelTime);
       if (id !== run.current) return;
-      if (action) {
-        action(element);
-        if (!reduced) setCursor({ ...position, click: true });
-      }
-      await advance(240);
+      if (action) action(element);
+      if (!reduced) setCursor({ ...position, moving: false, click: Boolean(action) });
+      await advance(actionPause);
     };
     const click = (element) => element.click();
     const type = (value) => (element) => setInput(element, value);
@@ -152,8 +152,8 @@ export function WorkspaceWalkthrough() {
         <div className="landing-demo">
           <div className="demo-guide">
             <ol className="demo-steps" aria-label="Walkthrough steps">
-              {steps.map(({ tab, label }, i) => (
-                <li key={tab}><button type="button" className="glass" aria-current={index === i ? "step" : undefined} onClick={() => choose(i)}>{label}</button></li>
+              {steps.map(({ tab }, i) => (
+                <li key={tab}><button type="button" className="glass" aria-current={index === i ? "step" : undefined} onClick={() => choose(i)}>{workspaceSectionLabels[tab]}</button></li>
               ))}
             </ol>
             <div className="demo-instructions" aria-live="polite">
@@ -169,10 +169,14 @@ export function WorkspaceWalkthrough() {
             <div className="demo-live-viewport" ref={viewport} tabIndex={0} aria-label="Scrollable workspace preview">
               <Workspace request={request} demo />
             </div>
-            {cursor && <span className="walkthrough-cursor" aria-hidden="true" data-click={cursor.click}
-              style={{ transform: `translate(${cursor.x}px, ${cursor.y}px)` }}>
-              <svg viewBox="0 0 28 32"><path d="M3 2 24 18 14 19 10 29Z" fill="#ffdc24" stroke="#100d39" strokeWidth="2.2" strokeLinejoin="round" /></svg>
-            </span>}
+            {cursor && <div className="walkthrough-pointer" aria-hidden="true" data-moving={Boolean(cursor.moving)}
+              style={{ "--cursor-x": `${cursor.x}px`, "--cursor-y": `${cursor.y}px`, "--cursor-travel": `${travelTime}ms` }}>
+              <span className="walkthrough-trail" />
+              <span className="walkthrough-trail" />
+              <span className="walkthrough-cursor" data-click={cursor.click}>
+                <svg viewBox="0 0 28 32"><path d="M3 2 24 18 14 19 10 29Z" fill="#ffdc24" stroke="#100d39" strokeWidth="2.2" strokeLinejoin="round" /></svg>
+              </span>
+            </div>}
           </div>
         </div>
       </div>

@@ -369,6 +369,15 @@ const ids = {
   users: "user_id",
 };
 
+export const workspaceSectionLabels = {
+  attendance: "Attendance",
+  activities: "Daily activities",
+  sops: "SOP library",
+  logbook: "Logbook",
+  invite: "Academic supervisor",
+  users: "Accounts",
+};
+
 export function Workspace({ request = api, demo = false, initialTab = "attendance" } = {}) {
   const Container = demo ? "div" : "main";
   const Title = demo ? "h3" : "h1";
@@ -491,17 +500,9 @@ export function Workspace({ request = api, demo = false, initialTab = "attendanc
     }
   }
 
-  const menu = {
-    attendance: "Attendance",
-
-    activities: "Daily activities",
-
-    sops: "SOP library",
-
-    ...(student ? { logbook: "Logbook", invite: "Academic supervisor" } : {}),
-
-    ...(owner ? { users: "Accounts" } : {}),
-  };
+  const tabs = ["attendance", "activities", "sops"];
+  if (student) tabs.push("logbook", "invite");
+  if (owner) tabs.push("users");
 
   const today = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kuala_Lumpur",
@@ -535,7 +536,7 @@ export function Workspace({ request = api, demo = false, initialTab = "attendanc
       </div>
 
       <nav aria-label="Workspace sections">
-        {Object.entries(menu).map(([k, v]) => (
+        {tabs.map((k) => (
           <button
             className="glass"
 
@@ -546,12 +547,12 @@ export function Workspace({ request = api, demo = false, initialTab = "attendanc
 
             onClick={() => open(k)}
           >
-            {v}
+            {workspaceSectionLabels[k]}
           </button>
         ))}
       </nav>
 
-      <h2>{menu[tab]}</h2>
+      <h2>{workspaceSectionLabels[tab]}</h2>
 
       {!student && ["attendance", "activities"].includes(tab) && (
         <label>

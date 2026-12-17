@@ -48,11 +48,11 @@ function Hero() {
     <section className="landing-hero" aria-labelledby="landing-title">
       <div className="wrap landing-hero-grid">
         <div className="landing-intro" data-enter>
-          <p className="landing-kicker">Company SOP library</p>
+          <p className="landing-kicker">Ashe Enterprise SOP library</p>
           <h1 id="landing-title">Find the right SOP. <em>Get to work.</em></h1>
           <p className="landing-lead">
-            Find company procedures for everyday work and onboarding. Interns can also track
-            attendance, record activities, and export an editable Word logbook.
+            Find Ashe Enterprise procedures for daily operations and onboarding. Interns can also
+            record attendance and activities, then export an editable Word logbook.
           </p>
           <div className="landing-actions">
             <a href="/login?view=sops" className="button glass">Log in to find SOPs <Icon name="arrow" /></a>
@@ -81,8 +81,8 @@ export function Landing({ footerBrand, installButton }) {
           <div className="wrap">
             <div className="landing-section-head">
               <p className="landing-kicker">About AsheIntern</p>
-              <h2 id="about-title">The company’s way of working, in one place.</h2>
-              <p>AsheIntern puts standard operating procedures (SOPs) where interns and supervisors can find them. The library can also serve as a reference for new staff as access expands.</p>
+              <h2 id="about-title">Company procedures, in one place.</h2>
+              <p>AsheIntern is Ashe Enterprise’s internal reference for standard operating procedures. Signed-in interns and supervisors can find instructions for daily work and use the same workspace to manage placements.</p>
             </div>
             <div className="landing-features">
               {features.map(({ icon, title, text }) => (
@@ -116,7 +116,7 @@ export function Landing({ footerBrand, installButton }) {
             {footerBrand}
             <nav aria-label="Footer navigation">
               {installButton}
-              <a className="navlink glass" href="/privacy.html">Privacy notice</a>
+              <a className="navlink glass footer-privacy" href="/privacy.html">Privacy</a>
               <a className="navlink glass" href="#content">Back to top ↑</a>
             </nav>
           </div>
