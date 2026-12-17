@@ -9,11 +9,12 @@ import pg from "pg";
 import { z } from "zod";
 import { randomBytes, createHash } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
+import { pipeline } from "node:stream/promises";
 import { recordAccess } from "../server/access.js";
-import { blobRoutes, drainDeletes } from "../server/files.js";
+import { blobRoutes, drainDeletes, readActivityPhoto } from "../server/files.js";
 import { exportLogbook } from "../server/logbook.js";
 
-export function createApp(db, store) {
+export function createApp(db, store, { loadActivityPhoto = readActivityPhoto } = {}) {
   const passport = new Passport();
   const app = express();
   const appOrigin = process.env.APP_ORIGIN?.trim().replace(/\/$/, "");
@@ -481,8 +482,14 @@ export function createApp(db, store) {
         range,
       ),
       db.query(
-        `SELECT to_char(date,'YYYY-MM-DD') AS day, title, description, hours_spent
-         FROM daily_activities WHERE student_id=$1 AND date BETWEEN $2 AND $3 ORDER BY date, activity_id`,
+        `SELECT a.activity_id, to_char(a.date,'YYYY-MM-DD') AS day, a.title, a.description,
+                a.hours_spent,
+                ARRAY(SELECT f.pathname FROM attachments f
+                      WHERE f.activity_id=a.activity_id AND f.ready
+                        AND f.pathname IS NOT NULL AND f.media_type='image/webp'
+                      ORDER BY f.attachment_id) AS photo_paths
+         FROM daily_activities a WHERE a.student_id=$1 AND a.date BETWEEN $2 AND $3
+         ORDER BY a.date, a.activity_id`,
         range,
       ),
     ]);
@@ -491,8 +498,9 @@ export function createApp(db, store) {
       { ...details.rows[0], name: req.user.name },
       attendance.rows,
       activities.rows,
+      loadActivityPhoto,
     );
-    res.attachment("internship-logbook.docx").send(docx);
+    await pipeline(docx, res.attachment("internship-logbook.docx"));
   });
   app.get("/api/sops", async (req, res) =>
     res.json((await db.query("SELECT * FROM sop ORDER BY title")).rows),

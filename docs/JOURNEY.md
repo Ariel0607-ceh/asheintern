@@ -257,3 +257,7 @@ A newly registered dummy student requested a password reset from the production 
 Replaced the student PDF download with an editable DOCX based on the supplied UiTM Practical Training Log Book. Retained the cover, bilingual guidance and contents, dated activity table and supervisor signature fields. The export fills the student and assigned supervisor details and groups recorded attendance and activities by day in the selected range. Signature fields, the organization address and the academic co-supervisor field are editable blanks. Sample identities, records and screenshots were removed from the server template.
 
 Verified the download and access rules in the app tests. Opened and rendered both populated and empty exports in Microsoft Word using fictional data.
+
+### Activity photos in the Word logbook
+
+The editable logbook now embeds each ready private activity photo directly below its own activity. Photos are converted to Word-compatible JPEGs at export time. The export only requests attachments on the student's activities in the selected date range. The local checks cover multiple photos, two activities on the same day, pending uploads and photos outside the authorized export. A synthetic export opened in Microsoft Word with its images embedded.

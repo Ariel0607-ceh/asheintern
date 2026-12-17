@@ -16,6 +16,19 @@ const max = {
 const reject = (status) => {
   throw Object.assign(new Error(), { status });
 };
+export async function readActivityPhoto(pathname) {
+  const blob = await get(pathname, {
+    access: "private",
+    abortSignal: AbortSignal.timeout(8000),
+  });
+  if (!blob?.stream) throw new Error("Activity photo is unavailable.");
+  if (blob.blob.contentType !== "image/webp" || blob.blob.size > max["image/webp"]) {
+    await blob.stream.cancel();
+    throw new Error("Activity photo is not a supported image.");
+  }
+  return Buffer.from(await new Response(blob.stream).arrayBuffer());
+}
+
 export async function drainDeletes(db, remove = del) {
   await db.query(
     "DELETE FROM attachments WHERE pathname IS NOT NULL AND NOT ready AND reserved_at < now()-interval '1 hour'",

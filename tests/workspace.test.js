@@ -7,8 +7,16 @@ import request from "supertest";
 import bcrypt from "bcryptjs";
 import session from "express-session";
 import JSZip from "jszip";
+import sharp from "sharp";
 import { createApp } from "../api/index.js";
 import { drainDeletes } from "../server/files.js";
+
+function readDownload(response, callback) {
+  const chunks = [];
+  response.on("data", (chunk) => chunks.push(chunk));
+  response.on("end", () => callback(null, Buffer.concat(chunks)));
+  response.on("error", callback);
+}
 
 test("authenticated student and supervisor workflows on isolated PostgreSQL", async (t) => {
   process.env.APP_ORIGIN = "http://localhost";
@@ -41,7 +49,15 @@ test("authenticated student and supervisor workflows on isolated PostgreSQL", as
     connect: async () => db,
     release() {},
   };
-  const app = createApp(db, new session.MemoryStore());
+  const photos = new Map();
+  const loadedPaths = [];
+  const app = createApp(db, new session.MemoryStore(), {
+    loadActivityPhoto: async (path) => {
+      loadedPaths.push(path);
+      assert(photos.has(path), "Only ready photos in the student's date range may be requested");
+      return photos.get(path);
+    },
+  });
   const agents = {};
   const password = randomBytes(24).toString("hex"),
     hash = await bcrypt.hash(password, 4);
@@ -111,12 +127,7 @@ test("authenticated student and supervisor workflows on isolated PostgreSQL", as
   const logbook = await student
     .get("/api/" + base + "logbook?from=2026-01-01&to=2026-12-31")
     .buffer(true)
-    .parse((response, callback) => {
-      const chunks = [];
-      response.on("data", (chunk) => chunks.push(chunk));
-      response.on("end", () => callback(null, Buffer.concat(chunks)));
-      response.on("error", callback);
-    })
+    .parse(readDownload)
     .expect("Content-Type", /wordprocessingml\.document/)
     .expect("Content-Disposition", /internship-logbook\.docx/)
     .expect(200);
@@ -242,6 +253,47 @@ test("authenticated student and supervisor workflows on isolated PostgreSQL", as
   await db.query("UPDATE blob_deletions SET retry_after=now()");
   await drainDeletes(db, async () => {});
   await db.query(reserve, ["recovered", 1]);
+  const photoFixtures = [
+    { studentId: 1, day: "2026-12-11", title: "First photographed activity", paths: ["red", "green"] },
+    { studentId: 1, day: "2026-12-11", title: "Second photographed activity", paths: ["blue", "pending"] },
+    { studentId: 1, day: "2026-12-12", title: "Outside selected dates", paths: ["outside"] },
+    { studentId: 2, day: "2026-12-11", title: "Another student's activity", paths: ["unrelated"] },
+  ];
+  for (const {studentId, day, title, paths} of photoFixtures) {
+    const { rows: [activity] } = await db.query(
+      "INSERT INTO daily_activities(student_id,date,title,description,hours_spent) VALUES($1,$2,$3,'Test',1) RETURNING activity_id",
+      [studentId, day, title],
+    );
+    for (const path of paths) {
+      await db.query(
+        `INSERT INTO attachments(activity_id,uploaded_by,pathname,filename,media_type,size_bytes,ready)
+         VALUES($1,3,$2,'test.webp','image/webp',100,$3)`,
+        [activity.activity_id, path, path !== "pending"],
+      );
+    }
+  }
+  for (const background of ["red", "green", "blue"]) {
+    photos.set(background, await sharp({
+      create: { width: 32, height: 24, channels: 3, background },
+    }).webp().toBuffer());
+  }
+  const illustrated = await student
+    .get("/api/" + base + "logbook?from=2026-12-11&to=2026-12-11")
+    .buffer(true).parse(readDownload).expect(200);
+  assert.deepEqual(loadedPaths, ["red", "green", "blue"]);
+  const illustratedDocx = await JSZip.loadAsync(illustrated.body);
+  const illustratedXml = await illustratedDocx.file("word/document.xml").async("string");
+  const parts = illustratedXml.split(/First photographed activity|Second photographed activity/);
+  assert.equal(parts.length, 3);
+  assert.equal([...parts[1].matchAll(/r:embed="rIdLogbookPhoto\d+"/g)].length, 2);
+  assert.equal([...parts[2].matchAll(/r:embed="rIdLogbookPhoto\d+"/g)].length, 1);
+  const targets = await illustratedDocx.file("word/_rels/document.xml.rels").async("string");
+  for (const [, imageId] of illustratedXml.matchAll(/r:embed="rIdLogbookPhoto(\d+)"/g)) {
+    const target = `media/logbook-photo-${imageId}.jpg`;
+    assert(targets.includes(`Target="${target}"`));
+    const image = await illustratedDocx.file("word/" + target).async("nodebuffer");
+    assert.equal((await sharp(image).metadata()).format, "jpeg");
+  }
   await action(owner, "users/3/deactivate", {}).expect(204);
   await action(request(app), "accept", {
     token: pending.body.link.split("#")[1],
