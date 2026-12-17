@@ -267,3 +267,7 @@ The editable logbook now embeds each ready private activity photo directly below
 ### Public landing page redesign
 
 Rebuilt the landing page around a blue-and-gold hero with a generated internship photograph. Added About and a guided sample workspace covering attendance, activities, SOPs and Word logbook export. Retained the role descriptions and the public registration and login routes. The walkthrough runs only on visitor interaction and supports reduced-motion preferences. Verified the browser layout and walkthrough from 320 px through 1440 px.
+
+### Landing alignment and spacing
+
+Aligned the masthead, hero, sections and footer to shared page gutters and column lines. Reworked the first-screen hero spacing for desktop and compact phones, stacked the portrait-tablet layout, and moved the registration action into Roles to eliminate the separate short closing section. The About content and sample walkthrough remain accessible on the public landing page.

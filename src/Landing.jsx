@@ -208,46 +208,49 @@ export function Landing({ footerBrand, installButton }) {
     <>
       <main id="content" className="landing">
         <Hero />
-        <section className="landing-about wrap" id="about" aria-labelledby="about-title">
-          <div className="landing-section-head">
-            <p className="landing-kicker">About AsheIntern</p>
-            <h2 id="about-title">One record of your whole placement.</h2>
-            <p>AsheIntern is a workspace for students and their internship and academic supervisors, from the first day of training to the final submission.</p>
-          </div>
-          <div className="landing-features">
-            {features.map(({ icon, title, text }) => (
-              <article key={title}>
-                <span className="landing-feature-icon"><Icon name={icon} /></span>
-                <h3>{title}</h3>
-                <p>{text}</p>
-              </article>
-            ))}
+        <section className="landing-about" id="about" aria-labelledby="about-title">
+          <div className="wrap">
+            <div className="landing-section-head">
+              <p className="landing-kicker">About AsheIntern</p>
+              <h2 id="about-title">One record of your whole placement.</h2>
+              <p>AsheIntern is a workspace for students and their internship and academic supervisors, from the first day of training to the final submission.</p>
+            </div>
+            <div className="landing-features">
+              {features.map(({ icon, title, text }) => (
+                <article key={title}>
+                  <span className="landing-feature-icon"><Icon name={icon} /></span>
+                  <h3>{title}</h3>
+                  <p>{text}</p>
+                </article>
+              ))}
+            </div>
           </div>
         </section>
         <Walkthrough />
-        <section id="roles" className="landing-roles wrap" aria-labelledby="roles-title">
-          <div className="landing-section-head">
-            <h2 id="roles-title">Who uses AsheIntern?</h2>
-          </div>
-          <div className="landing-role-list">
-            {roles.map(([role, text]) => <article key={role}><h3>{role}</h3><p>{text}</p></article>)}
-          </div>
-        </section>
-        <section className="landing-end" aria-labelledby="landing-end-title">
+        <section id="roles" className="landing-roles" aria-labelledby="roles-title">
           <div className="wrap">
-            <h2 id="landing-end-title">Start your internship logbook.</h2>
-            <a href="/signup" className="button glass">Create student account <Icon name="arrow" /></a>
+            <div className="landing-section-head">
+              <h2 id="roles-title">Who uses AsheIntern?</h2>
+            </div>
+            <div className="landing-role-list">
+              {roles.map(([role, text]) => <article key={role}><h3>{role}</h3><p>{text}</p></article>)}
+            </div>
+            <div className="landing-actions">
+              <a href="/signup" className="button glass">Create student account <Icon name="arrow" /></a>
+            </div>
           </div>
         </section>
       </main>
       <footer className="landing-footer">
-        <div className="wrap mast">
-          {footerBrand}
-          <nav aria-label="Footer navigation">
-            {installButton}
-            <a className="navlink glass" href="/privacy.html">Privacy notice</a>
-            <a className="navlink glass" href="#content">Back to top ↑</a>
-          </nav>
+        <div className="wrap">
+          <div className="landing-footer-row mast">
+            {footerBrand}
+            <nav aria-label="Footer navigation">
+              {installButton}
+              <a className="navlink glass" href="/privacy.html">Privacy notice</a>
+              <a className="navlink glass" href="#content">Back to top ↑</a>
+            </nav>
+          </div>
         </div>
       </footer>
     </>
