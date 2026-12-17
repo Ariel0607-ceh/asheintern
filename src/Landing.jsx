@@ -23,7 +23,8 @@ const features = [
 const roles = [
   ["Student", "Check in and out, record your work, read the company SOPs, and download your own editable Word logbook."],
   ["Academic supervisor", "Accept a student’s invitation to review their attendance and daily activities. You can also read the company SOPs."],
-  ["Internship supervisor", "Review student attendance and activities, maintain the SOP library, and deactivate accounts when access ends."],
+  ["Internship supervisor", "Maintain the SOP library, invite staff, review student records, and deactivate accounts when access ends."],
+  ["Staff", "Accept an invitation to read company procedures and open supporting files in the SOP library."],
 ];
 
 const iconPaths = {
@@ -61,9 +62,9 @@ function Hero() {
         </div>
         <div className="landing-hero-visual" data-enter>
           <picture>
-            <source media="(max-width: 680px)" srcSet="/internship-hero-640.webp" />
-            <img src="/internship-hero-1080.webp" width="1080" height="1350"
-              alt="An intern working on a laptop beside an office window"
+            <source media="(max-width: 680px)" srcSet="/sop-hero-640.webp" />
+            <img src="/sop-hero-1080.webp" width="1080" height="608"
+              alt="A staff member guiding an intern through a printed SOP checklist"
               fetchPriority="high" />
           </picture>
         </div>
@@ -82,7 +83,7 @@ export function Landing({ footerBrand, installButton }) {
             <div className="landing-section-head">
               <p className="landing-kicker">About AsheIntern</p>
               <h2 id="about-title">Company procedures, in one place.</h2>
-              <p>AsheIntern is Ashe Enterprise’s internal reference for standard operating procedures. Signed-in interns and supervisors can find instructions for daily work and use the same workspace to manage placements.</p>
+              <p>AsheIntern is Ashe Enterprise’s internal reference for standard operating procedures. Invited staff, interns and supervisors can find instructions for daily work. Interns and supervisors also use the workspace to manage placements.</p>
             </div>
             <div className="landing-features">
               {features.map(({ icon, title, text }) => (

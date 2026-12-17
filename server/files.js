@@ -54,7 +54,7 @@ export function blobRoutes(db) {
   router.use("/:kind/:id", async (req, res, next) => {
     const id = z.coerce.number().positive().int().parse(req.params.id);
     if (req.params.kind === "sops") {
-      if (req.method !== "GET" && req.user.role !== "sv_internship")
+      if (!["GET", "HEAD"].includes(req.method) && req.user.role !== "sv_internship")
         reject(403);
       if (
         !(await db.query("SELECT 1 FROM sop WHERE sop_id=$1", [id])).rows.length

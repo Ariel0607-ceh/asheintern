@@ -41,6 +41,9 @@ test("authenticated student and supervisor workflows on isolated PostgreSQL", as
       "utf8",
     ),
   );
+  await database.exec(
+    await readFile(new URL("../db/migrations/004_staff_invites.sql", import.meta.url), "utf8"),
+  );
   const db = {
     query: async (sql, args) => {
       const r = await database.query(sql, args);
@@ -158,6 +161,35 @@ test("authenticated student and supervisor workflows on isolated PostgreSQL", as
   await action(owner, "files/sops/1/link", {
     url: "https://example.test/video",
   }).expect(201);
+  const staffEmail = "new-staff@example.test";
+  const staffPassword = "!";
+  const staffAction = (...args) => action(...args).set("X-Forwarded-For", "192.0.2.3");
+  for (const agent of [student, academic, request(app)]) {
+    await staffAction(agent, "staff-invitations", { email: staffEmail })
+      .expect(agent === student || agent === academic ? 403 : 401);
+  }
+  await staffAction(owner, "staff-invitations", { email: "account0@example.test" }).expect(409);
+  const firstStaffInvite = await staffAction(owner, "staff-invitations", { email: staffEmail }).expect(201);
+  const latestStaffInvite = await staffAction(owner, "staff-invitations", { email: staffEmail.toUpperCase() }).expect(201);
+  const staffDetails = { name: "Dummy staff", password: staffPassword };
+  const acceptStaff = { ...staffDetails, token: new URL(latestStaffInvite.body.link).hash.slice(1) };
+  await staffAction(request(app), "accept-staff", {
+    ...staffDetails, token: new URL(firstStaffInvite.body.link).hash.slice(1),
+  }).expect(410);
+  await staffAction(request(app), "accept-staff", { ...acceptStaff, role: "sv_internship" }).expect(400);
+  await staffAction(request(app), "accept-staff", acceptStaff).expect(204);
+  await staffAction(request(app), "accept-staff", acceptStaff).expect(410);
+  const staff = request.agent(app);
+  await staffAction(staff, "login", { email: staffEmail, password: staffPassword }).expect(200);
+  assert.equal((await staff.get("/api/me").expect(200)).body.role, "staff");
+  assert.equal((await staff.get("/api/sops").expect(200)).body[0].title, "Orders");
+  assert.equal((await staff.get("/api/files/sops/1").expect(200)).body[0].video_url, "https://example.test/video");
+  await staff.head("/api/files/sops/1").expect(200);
+  await request(app).get("/api/files/sops/1").expect(401);
+  for (const path of ["students", base + "attendance", base + "activities", base + "logbook", "files/activities/1", "users"])
+    await staff.get("/api/" + path).expect(403);
+  for (const [method, path] of [["post", "sops"], ["put", "sops/1"], ["delete", "sops/1"], ["post", "files/sops/1/link"], ["post", "staff-invitations"]])
+    await staffAction(staff, path, {}, method).expect(403);
   await action(owner, "files/sops/1/grant", {
     filename: "large.pdf",
     type: "application/pdf",
@@ -320,7 +352,11 @@ test("authenticated student and supervisor workflows on isolated PostgreSQL", as
       action(request(app), "forgot-password", { email: "account" + index + "@example.test" }).expect(204),
     ).concat(action(request(app), "forgot-password", { email: "unknown@example.test" }).expect(204)),
   );
-  assert.equal(delivered.size, 3);
+  await staffAction(request(app), "forgot-password", { email: staffEmail }).expect(204);
+  assert.equal(delivered.size, 4);
+  await staffAction(request(app), "reset-password", { token: delivered.get(staffEmail), password: "é" }).expect(204);
+  await staff.get("/api/me").expect(401);
+  await staffAction(staff, "login", { email: staffEmail, password: "é" }).expect(200);
   const newPassword = randomBytes(24).toString("hex");
   for (const index of [0, 1, 3]) {
     const email = "account" + index + "@example.test";

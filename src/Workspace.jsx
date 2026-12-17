@@ -204,7 +204,7 @@ function PasswordRecovery({ reset }) {
           <p role="status">If an active account uses that email, a reset link will arrive shortly.</p>
         ) : (
           <>
-            <p>{reset ? "Use at least 12 characters." : "Enter your account email to receive a password reset link."}</p>
+            {!reset && <p>Enter your account email to receive a password reset link.</p>}
             <Form
               names={reset ? ["password"] : ["email"]}
               button={reset ? "Save new password" : "Send reset link"}
@@ -239,17 +239,19 @@ function LoginOrRegistration({ path }) {
   const [message, setMessage] = useState("");
 
   const signup = path === "/signup",
-    invite = path === "/invite";
+    academicInvite = path === "/invite",
+    staffInvite = path === "/staff-invite",
+    invite = academicInvite || staffInvite;
 
   const token = location.hash.slice(1);
 
   const save = async (v) => {
     if (invite) {
-      await api("accept", "POST", { ...v, token });
+      await api(staffInvite ? "accept-staff" : "accept", "POST", { ...v, token });
 
       sessionStorage.removeItem("pendingInvite");
 
-      location.assign("/login");
+      location.assign(staffInvite ? "/login?view=sops" : "/login");
     } else if (signup) {
       await api("signup", "POST", v);
 
@@ -270,14 +272,13 @@ function LoginOrRegistration({ path }) {
   return (
     <main id="content" className="workspace wrap">
       <h1>
-        {invite
+        {staffInvite ? "Staff SOP invitation" : academicInvite
           ? "Academic supervisor invitation"
-          : signup
-            ? "Create student account"
-            : "Log in"}
+          : signup ? "Create student account" : "Log in"}
       </h1>
 
       <div className="paper">
+        {staffInvite && <p>Set your password, then sign in with the email your supervisor invited.</p>}
         {path === "/login" && new URLSearchParams(location.search).get("password") === "updated" && (
           <p role="status">Password updated. Log in with your new password.</p>
         )}
@@ -314,7 +315,7 @@ function LoginOrRegistration({ path }) {
         />
         {path === "/login" && <p><a href="/forgot-password">Forgot password?</a></p>}
 
-        {invite && (
+        {academicInvite && (
           <>
             <p>
               Already registered? Sign in to your academic account before
@@ -375,6 +376,7 @@ export const workspaceSectionLabels = {
   sops: "SOP library",
   logbook: "Logbook",
   invite: "Academic supervisor",
+  "staff-invitations": "Invite staff",
   users: "Accounts",
 };
 
@@ -403,7 +405,9 @@ export function Workspace({ request = api, demo = false, initialTab = "attendanc
 
         setStartupError("");
 
-        const all = await request("students");
+        const staff = me.role === "staff";
+        const all = staff ? [] : await request("students");
+        if (staff) open("sops");
 
         user(me);
 
@@ -500,9 +504,9 @@ export function Workspace({ request = api, demo = false, initialTab = "attendanc
     }
   }
 
-  const tabs = ["attendance", "activities", "sops"];
+  const tabs = actor.role === "staff" ? ["sops"] : ["attendance", "activities", "sops"];
   if (student) tabs.push("logbook", "invite");
-  if (owner) tabs.push("users");
+  if (owner) tabs.push("users", "staff-invitations");
 
   const today = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kuala_Lumpur",
@@ -545,7 +549,10 @@ export function Workspace({ request = api, demo = false, initialTab = "attendanc
 
             key={k}
 
-            onClick={() => open(k)}
+            onClick={() => {
+              if (tab !== k) setLink("");
+              open(k);
+            }}
           >
             {workspaceSectionLabels[k]}
           </button>
@@ -776,18 +783,24 @@ export function Workspace({ request = api, demo = false, initialTab = "attendanc
         </form>
       )}
 
-      {tab === "invite" && (
+      {(tab === "invite" || tab === "staff-invitations") && (
         <>
+          {tab === "staff-invitations" && (
+            <p>Invite a staff member to read SOPs and open their attachments. Share the single-use link with the person whose email you enter.</p>
+          )}
           <Form
+            key={tab}
             names={["email"]}
 
             button="Create invitation"
 
             report={report}
 
-            onSave={async (v) =>
-              setLink((await request(base + "invite", "POST", v)).link)
-            }
+            onSave={async (v) => {
+              setLink("");
+              const endpoint = tab === "invite" ? base + "invite" : "staff-invitations";
+              setLink((await request(endpoint, "POST", v)).link);
+            }}
           />
 
           {link && (

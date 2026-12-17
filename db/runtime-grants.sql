@@ -2,7 +2,7 @@
 -- using SQL, without owner, admin, or schema-creation privileges.
 CREATE ROLE asheintern_runtime NOLOGIN;
 GRANT USAGE ON SCHEMA public TO asheintern_runtime;
-GRANT SELECT, INSERT, UPDATE ON users, students, academic_invites, auth_limits TO asheintern_runtime;
+GRANT SELECT, INSERT, UPDATE ON users, students, academic_invites, staff_invites, auth_limits TO asheintern_runtime;
 GRANT SELECT, INSERT ON audit_log TO asheintern_runtime;
 GRANT SELECT, INSERT, UPDATE, DELETE ON session, attendance, daily_activities,
   sop, attachments, blob_deletions TO asheintern_runtime;

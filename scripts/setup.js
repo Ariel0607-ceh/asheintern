@@ -49,6 +49,17 @@ try {
     );
     await client.query("INSERT INTO migrations VALUES(3)");
   }
+  if (
+    !(await client.query("SELECT 1 FROM migrations WHERE version=4")).rowCount
+  ) {
+    await client.query(
+      await readFile(
+        new URL("../db/migrations/004_staff_invites.sql", import.meta.url),
+        "utf8",
+      ),
+    );
+    await client.query("INSERT INTO migrations VALUES(4)");
+  }
   if (process.argv.includes("--seed")) {
     const ids = {};
     for (const role of ["sv_internship", "sv_academic", "student"]) {
@@ -60,7 +71,6 @@ try {
         !name ||
         !email ||
         !password ||
-        password.length < 12 ||
         Buffer.byteLength(password) > 72
       )
         throw Error("Check seed configuration for " + role);

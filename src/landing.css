@@ -95,7 +95,7 @@
   overflow: hidden;
   border: 1px solid #ffffff32;
   border-radius: 1.4rem;
-  aspect-ratio: 1 / 1.12;
+  aspect-ratio: 4 / 3;
   background: #4b5669;
   box-shadow: 0 30px 80px #05041870;
 }
@@ -291,7 +291,7 @@
 }
 @media (max-width: 860px) {
   .landing-intro h1 { font-size: clamp(2.8rem, 6.25vw, 4.35rem); }
-  .landing-hero-visual { aspect-ratio: 1 / 1.28; }
+  .landing-hero-visual { aspect-ratio: 5 / 4; }
 }
 @media (min-width: 681px) and (max-width: 900px) and (orientation: portrait) {
   .landing-hero-grid {
@@ -345,7 +345,8 @@
   .landing-intro .landing-kicker { margin-bottom: .65rem; }
   .landing-lead { margin-top: .65rem; font-size: .95rem; line-height: 1.5; }
   .landing-actions { margin-top: .7rem; }
-  .landing-hero-visual { aspect-ratio: 2.25 / 1; }
+  .landing-hero-visual { aspect-ratio: 2 / 1; }
+  .landing-hero-visual img { object-position: center bottom; }
 
 
   .landing-about, .landing-tutorial { padding-block: 2.75rem; }

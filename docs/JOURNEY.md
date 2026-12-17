@@ -277,3 +277,9 @@ Aligned the masthead, hero, sections and footer to shared page gutters and colum
 The production landing page leads with the company SOP library and uses the hero photograph without a check-in overlay. The main sign-in action opens the SOP library after authentication. Attendance, activities, supervision and Word export remain available from the student workspace. The walkthrough shows the same workspace screens and labels with fictional records and a slower cursor with a trailing effect. Workspace changes that affect a demonstrated flow should also update the sample data and cursor targets.
 
 The English and Bahasa Melayu privacy notice is available from the footer and uses Ashe Enterprise's published contact details. On 18 December 2026, the student, internship supervisor and academic supervisor each signed in successfully through the live browser form and reached their workspace. Sign-in failures now show clearer feedback. The credential reference stays local and is ignored by Git. This follow-up used only fictional demo data.
+
+### SOP-only staff access and onboarding
+
+Internship supervisors can create a single-use, 72-hour staff invitation for an email address and share the link directly. Staff accounts open the SOP library and can read procedures and their attachments. Access to student records, account administration and editing is restricted by the server. Password creation and recovery accept any nonempty password up to bcrypt's 72-byte limit, with no character requirements. The three existing accounts were left untouched.
+
+The landing photo now shows a staff member walking an intern through a printed SOP checklist. The public roles and bilingual privacy notice cover invited staff access. The isolated database tests verified invitation permissions, replacement and reuse, read-only SOP access and short-password creation and reset using dummy accounts.

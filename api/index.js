@@ -71,6 +71,7 @@ export function createApp(db, store, { loadActivityPhoto = readActivityPhoto } =
   passport.use(
     new Strategy({ usernameField: "email" }, async (email, password, done) => {
       try {
+        if (Buffer.byteLength(password) > 72) return done(null, false);
         const user = (
           await db.query(
             "SELECT * FROM users WHERE email=$1 AND deactivated_at IS NULL",
@@ -97,8 +98,8 @@ export function createApp(db, store, { loadActivityPhoto = readActivityPhoto } =
     .transform((v) => v.toLowerCase());
   const password = z
     .string()
-    .min(12)
-    .refine((v) => Buffer.byteLength(v) <= 72);
+    .min(1, "Enter a password.")
+    .refine((v) => Buffer.byteLength(v) <= 72, "Use a password of 72 UTF-8 bytes or fewer.");
   const date = z.iso.date();
   const status = z.enum(["Present", "Late", "Absent", "Leave"]);
   const activity = z.object({
@@ -126,7 +127,7 @@ export function createApp(db, store, { loadActivityPhoto = readActivityPhoto } =
   }
   const digest = (value) => createHash("sha256").update(value).digest("hex");
   const resetToken = z.string().regex(/^[a-f0-9]{64}$/);
-  app.use(["/api/login", "/api/signup", "/api/forgot-password", "/api/reset-password"], async (req, res, next) => {
+  app.use(["/api/login", "/api/signup", "/api/forgot-password", "/api/reset-password", "/api/accept-staff"], async (req, res, next) => {
     const count = await db.query(
       `INSERT INTO auth_limits(key,period,hits) VALUES($1,date_trunc('hour',now()),1)
     ON CONFLICT(key) DO UPDATE SET hits=CASE WHEN auth_limits.period=excluded.period THEN auth_limits.hits+1 ELSE 1 END,period=excluded.period RETURNING hits`,
@@ -207,6 +208,7 @@ export function createApp(db, store, { loadActivityPhoto = readActivityPhoto } =
     res.sendStatus(204);
   });
   app.post("/api/signup", async (req, res) => {
+    if (req.user?.role === "staff") fail(403);
     const v = z
       .object({
         name: text,
@@ -252,6 +254,7 @@ export function createApp(db, store, { loadActivityPhoto = readActivityPhoto } =
     res.sendStatus(201);
   });
   app.post("/api/accept", async (req, res) => {
+    if (req.user?.role === "staff") fail(403);
     const v = z
       .object({
         token: z.string().regex(/^[a-f0-9]{64}$/),
@@ -297,6 +300,28 @@ export function createApp(db, store, { loadActivityPhoto = readActivityPhoto } =
     });
     res.sendStatus(204);
   });
+  app.post("/api/accept-staff", async (req, res) => {
+    if (req.user) fail(403);
+    const values = z.object({ token: resetToken, name: text, password }).strict().parse(req.body);
+    const tokenDigest = digest(values.token);
+    await transaction(async (client) => {
+      const invite = await client.query(
+        `UPDATE staff_invites SET accepted_at=now()
+         FROM users AS supervisor
+         WHERE staff_invites.token_digest=$1 AND staff_invites.accepted_at IS NULL
+           AND staff_invites.expires_at>now() AND supervisor.user_id=staff_invites.invited_by
+           AND supervisor.role='sv_internship' AND supervisor.deactivated_at IS NULL
+         RETURNING staff_invites.email`,
+        [tokenDigest],
+      );
+      if (!invite.rowCount) fail(410);
+      await client.query(
+        "INSERT INTO users(name,email,password_hash,role) VALUES($1,$2,$3,'staff')",
+        [values.name, invite.rows[0].email, await bcrypt.hash(values.password, 12)],
+      );
+    });
+    res.sendStatus(204);
+  });
   app.use("/api", (req, res, next) =>
     req.user ? next() : res.sendStatus(401),
   );
@@ -304,6 +329,29 @@ export function createApp(db, store, { loadActivityPhoto = readActivityPhoto } =
     req.session.destroy((err) => (err ? next(err) : res.sendStatus(204))),
   );
   app.get("/api/me", (req, res) => res.json(req.user));
+  app.use("/api", (req, res, next) => {
+    if (req.user.role !== "staff") return next();
+    const sopRead = ["GET", "HEAD"].includes(req.method) &&
+      /^(?:\/sops|\/files\/sops\/\d+(?:\/\d+)?)\/?$/.test(req.path);
+    if (!sopRead) return res.sendStatus(403);
+    next();
+  });
+  app.post("/api/staff-invitations", async (req, res) => {
+    if (req.user.role !== "sv_internship") fail(403);
+    const recipient = z.object({ email }).strict().parse(req.body).email;
+    const token = randomBytes(32).toString("hex");
+    const invite = await db.query(
+      `INSERT INTO staff_invites(email,token_digest,invited_by,expires_at)
+       SELECT $1,$2,$3,now()+interval '72 hours'
+       WHERE NOT EXISTS (SELECT 1 FROM users WHERE email=$1)
+       ON CONFLICT(email) DO UPDATE SET token_digest=excluded.token_digest,
+         invited_by=excluded.invited_by,expires_at=excluded.expires_at
+       WHERE staff_invites.accepted_at IS NULL`,
+      [recipient, digest(token), req.user.user_id],
+    );
+    if (!invite.rowCount) fail(409);
+    res.status(201).json({ link: new URL("/staff-invite#" + token, process.env.APP_ORIGIN).href });
+  });
   app.get("/api/students", async (req, res) => {
     const field = {
       student: "s.user_id",
