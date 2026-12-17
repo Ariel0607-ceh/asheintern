@@ -340,3 +340,10 @@
   .landing-demo { margin-top: 1.5rem; }
   .demo-live-viewport { max-height: clamp(17rem, 45svh, 22rem); }
 }
+@media (max-width: 360px) and (max-height: 720px) {
+  .landing-tutorial { padding-block: 2rem; }
+  .landing-tutorial .landing-section-head h2 { font-size: 2.1rem; }
+  .landing-tutorial .landing-section-head > p:last-child { margin-top: .65rem; }
+  .landing-tutorial .landing-demo { margin-top: 1.15rem; }
+  .demo-play { min-height: 44px; margin-top: .65rem; }
+}
