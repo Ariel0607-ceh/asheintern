@@ -340,6 +340,7 @@ export function createApp(db, store, { loadActivityPhoto = readActivityPhoto } =
     if (req.user.role !== "sv_internship") fail(403);
     const recipient = z.object({ email }).strict().parse(req.body).email;
     const token = randomBytes(32).toString("hex");
+    const link = new URL("/staff-invite#" + token, req.get("Origin")).href;
     const invite = await db.query(
       `INSERT INTO staff_invites(email,token_digest,invited_by,expires_at)
        SELECT $1,$2,$3,now()+interval '72 hours'
@@ -350,7 +351,7 @@ export function createApp(db, store, { loadActivityPhoto = readActivityPhoto } =
       [recipient, digest(token), req.user.user_id],
     );
     if (!invite.rowCount) fail(409);
-    res.status(201).json({ link: new URL("/staff-invite#" + token, process.env.APP_ORIGIN).href });
+    res.status(201).json({ link });
   });
   app.get("/api/students", async (req, res) => {
     const field = {

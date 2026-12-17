@@ -20,6 +20,8 @@ function readDownload(response, callback) {
 
 test("authenticated student and supervisor workflows on isolated PostgreSQL", async (t) => {
   process.env.APP_ORIGIN = "http://localhost";
+  process.env.VERCEL_ENV = "production";
+  process.env.VERCEL_PROJECT_PRODUCTION_URL = "asheintern.example.test";
   process.env.SESSION_SECRET = randomBytes(32).toString("hex");
   const database = new PGlite();
   t.after(() => database.close());
@@ -163,7 +165,10 @@ test("authenticated student and supervisor workflows on isolated PostgreSQL", as
   }).expect(201);
   const staffEmail = "new-staff@example.test";
   const staffPassword = "!";
-  const staffAction = (...args) => action(...args).set("X-Forwarded-For", "192.0.2.3");
+  const productionOrigin = "https://asheintern.example.test";
+  const staffAction = (...args) => action(...args)
+    .set("Origin", productionOrigin)
+    .set("X-Forwarded-For", "192.0.2.3");
   for (const agent of [student, academic, request(app)]) {
     await staffAction(agent, "staff-invitations", { email: staffEmail })
       .expect(agent === student || agent === academic ? 403 : 401);
@@ -171,6 +176,7 @@ test("authenticated student and supervisor workflows on isolated PostgreSQL", as
   await staffAction(owner, "staff-invitations", { email: "account0@example.test" }).expect(409);
   const firstStaffInvite = await staffAction(owner, "staff-invitations", { email: staffEmail }).expect(201);
   const latestStaffInvite = await staffAction(owner, "staff-invitations", { email: staffEmail.toUpperCase() }).expect(201);
+  assert.equal(new URL(latestStaffInvite.body.link).origin, productionOrigin);
   const staffDetails = { name: "Dummy staff", password: staffPassword };
   const acceptStaff = { ...staffDetails, token: new URL(latestStaffInvite.body.link).hash.slice(1) };
   await staffAction(request(app), "accept-staff", {
