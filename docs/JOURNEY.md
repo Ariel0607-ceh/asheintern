@@ -271,3 +271,9 @@ Rebuilt the landing page around a blue-and-gold hero with a generated internship
 ### Landing alignment and spacing
 
 Aligned the masthead, hero, sections and footer to shared page gutters and column lines. Reworked the first-screen hero spacing for desktop and compact phones, stacked the portrait-tablet layout, and moved the registration action into Roles to eliminate the separate short closing section. The About content and sample walkthrough remain accessible on the public landing page.
+
+### SOP-first landing and workspace walkthrough, 18 December 2026
+
+The public landing page introduces the SOP library before the internship tools and removes the check-in overlay from the hero photograph. The guided demo uses the real workspace screens and isolated fictional data. It shows SOP search, attendance, activity entry, and Word export date selection with a cursor that visitors can stop.
+
+Replaced the draft with an English and Bahasa Melayu privacy notice based on the app's current data handling and the company's published contact details. Verified the three existing accounts through the production login form without changing their details. Sign-in failures now show clearer feedback. The support copy of the sign-in details is local and ignored by Git.

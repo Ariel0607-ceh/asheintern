@@ -17,7 +17,9 @@ async function api(path, method = "GET", body) {
     const messages = {
       400: "Check your entries.",
 
-      401: "Sign in with your email and password.",
+      401: path === "login"
+        ? "The email or password is incorrect. Use Forgot password if you need to reset it."
+        : "Sign in with your email and password.",
 
       403: "Your account does not have access.",
 
@@ -153,6 +155,7 @@ function Form({ names, onSave, button, values, report }) {
 
         setBusy(true);
         setErrors({});
+        report("");
 
         try {
           await onSave(Object.fromEntries(new FormData(form)));
@@ -177,7 +180,7 @@ function Form({ names, onSave, button, values, report }) {
       />
 
       <button className="button glass" disabled={busy}>
-        {busy ? "Saving…" : button}
+        {busy ? (button === "Log in" ? "Signing in…" : "Saving…") : button}
       </button>
     </form>
   );
@@ -257,7 +260,9 @@ function LoginOrRegistration({ path }) {
       location.assign(
         sessionStorage.getItem("pendingInvite")
           ? "/invite#" + sessionStorage.getItem("pendingInvite")
-          : "/workspace",
+          : new URLSearchParams(location.search).get("view") === "sops"
+            ? "/workspace?view=sops"
+            : "/workspace",
       );
     }
   };
@@ -341,7 +346,7 @@ function LoginOrRegistration({ path }) {
         )}
       </div>
 
-      <p role="status">{message}</p>
+      {message && <p role="alert">{message}</p>}
     </main>
   );
 }
@@ -364,7 +369,9 @@ const ids = {
   users: "user_id",
 };
 
-export function Workspace() {
+export function Workspace({ request = api, demo = false, initialTab = "attendance" } = {}) {
+  const Container = demo ? "div" : "main";
+  const Title = demo ? "h3" : "h1";
   const [attempt, retry] = useState(0),
     [startupError, setStartupError] = useState(""),
     [listState, setListState] = useState("loading");
@@ -372,7 +379,7 @@ export function Workspace() {
   const [actor, user] = useState(null),
     [students, list] = useState([]),
     [sid, select] = useState(""),
-    [tab, open] = useState("attendance"),
+    [tab, open] = useState(demo ? "sops" : initialTab),
     [rows, show] = useState([]),
     [edit, setEdit] = useState(null),
     [message, report] = useState(""),
@@ -383,11 +390,11 @@ export function Workspace() {
   useEffect(() => {
     (async () => {
       try {
-        const me = await api("me");
+        const me = await request("me");
 
         setStartupError("");
 
-        const all = await api("students");
+        const all = await request("students");
 
         user(me);
 
@@ -395,14 +402,14 @@ export function Workspace() {
 
         select(all[0]?.student_id || "");
       } catch (err) {
-        if (err.status === 401) location.replace("/login");
+        if (err.status === 401 && !demo) location.replace("/login");
         else
           setStartupError(
             "Could not load your workspace. Check your connection and try again.",
           );
       }
     })();
-  }, [attempt]);
+  }, [attempt, demo, request]);
 
   const base = "students/" + sid + "/",
     url = ["sops", "users"].includes(tab) ? tab : base + tab;
@@ -419,7 +426,7 @@ export function Workspace() {
     report("");
 
     if (actor && (sid || ["sops", "users"].includes(tab)) && ids[tab])
-      api(url)
+      request(url)
         .then((r) => {
           if (active) {
             show(r);
@@ -437,11 +444,11 @@ export function Workspace() {
     return () => {
       active = false;
     };
-  }, [actor, url, refresh]);
+  }, [actor, url, refresh, request]);
 
   if (!actor)
     return (
-      <main id="content" className="workspace wrap">
+      <Container id={demo ? undefined : "content"} className="workspace wrap">
         {startupError ? (
           <>
             <p role="alert">{startupError}</p>
@@ -458,7 +465,7 @@ export function Workspace() {
         ) : (
           "Opening workspace…"
         )}
-      </main>
+      </Container>
     );
 
   const visibleRows = rows.filter(
@@ -509,14 +516,15 @@ export function Workspace() {
   const current = rows.find((row) => row.date === today);
 
   return (
-    <main id="content" className="workspace wrap">
+    <Container id={demo ? undefined : "content"} className="workspace wrap">
       <div className="spread">
-        <h1>{actor.name}</h1>
+        <Title className={demo ? "workspace-demo-title" : undefined}>{actor.name}</Title>
 
         <button
+          disabled={demo}
           onClick={() =>
             change(async () => {
-              await api("logout", "POST", {});
+              await request("logout", "POST", {});
 
               location.assign("/");
             })
@@ -532,6 +540,7 @@ export function Workspace() {
             className="glass"
 
             aria-pressed={tab === k}
+            data-workspace-tab={k}
 
             key={k}
 
@@ -557,7 +566,7 @@ export function Workspace() {
         </label>
       )}
 
-      <p role="alert">{message}</p>
+      {!(demo && tab === "logbook") && <p role="alert">{message}</p>}
 
       {tab === "attendance" && student && (
         <div className="clock-panel">
@@ -585,7 +594,7 @@ export function Workspace() {
                 const form = e.currentTarget;
 
                 change(() =>
-                  api(base + "clock", "POST", {
+                  request(base + "clock", "POST", {
                     action: current?.check_in ? "out" : "in",
 
                     status: form.elements.status?.value || current?.status,
@@ -610,7 +619,7 @@ export function Workspace() {
       {tab === "sops" && (
         <label>
           Search SOPs
-          <input value={search} onChange={(e) => filter(e.target.value)} />
+          <input name="sop-search" value={search} onChange={(e) => filter(e.target.value)} />
         </label>
       )}
 
@@ -664,13 +673,13 @@ export function Workspace() {
 
               {["activities", "sops"].includes(tab) && (
                 <Files
-                  api={api}
+                  api={request}
 
                   kind={tab}
 
                   id={r[ids[tab]]}
 
-                  editable={canEdit}
+                  editable={canEdit && !demo}
                 />
               )}
 
@@ -681,7 +690,7 @@ export function Workspace() {
                   <button
                     onClick={() =>
                       confirm("Delete this record?") &&
-                      change(() => api(url + "/" + r[ids[tab]], "DELETE", {}))
+                      change(() => request(url + "/" + r[ids[tab]], "DELETE", {}))
                     }
                   >
                     Delete
@@ -696,7 +705,7 @@ export function Workspace() {
                     onClick={() =>
                       confirm("Deactivate this account?") &&
                       change(() =>
-                        api("users/" + r.user_id + "/deactivate", "POST", {}),
+                        request("users/" + r.user_id + "/deactivate", "POST", {}),
                       )
                     }
                   >
@@ -730,7 +739,7 @@ export function Workspace() {
                 v.check_out ||= null;
               }
 
-              await api(
+              await request(
                 edit ? url + "/" + edit[ids[tab]] : url,
 
                 edit ? "PUT" : "POST",
@@ -747,7 +756,10 @@ export function Workspace() {
       )}
 
       {tab === "logbook" && (
-        <form action={"/api/" + base + "logbook"}>
+        <form action={demo ? undefined : "/api/" + base + "logbook"} onSubmit={demo ? (event) => {
+          event.preventDefault();
+          report("Sample date range selected. Sign in to download your own Word logbook.");
+        } : undefined}>
           <label>
             From
             <input name="from" type="date" required />
@@ -759,6 +771,7 @@ export function Workspace() {
           </label>
 
           <button className="button glass">Download Word document</button>
+          {demo && message && <p role="status">{message}</p>}
         </form>
       )}
 
@@ -772,7 +785,7 @@ export function Workspace() {
             report={report}
 
             onSave={async (v) =>
-              setLink((await api(base + "invite", "POST", v)).link)
+              setLink((await request(base + "invite", "POST", v)).link)
             }
           />
 
@@ -797,6 +810,6 @@ export function Workspace() {
           )}
         </>
       )}
-    </main>
+    </Container>
   );
 }

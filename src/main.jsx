@@ -52,7 +52,8 @@ function Header({ landing = false }) {
   );
 }
 const path = window.location.pathname.replace(/\/$/, '') || '/';
-const content = path === '/' ? <><Header landing/><Landing footerBrand={<Wordmark/>} installButton={<InstallButton/>}/></> : path==='/workspace'?<><header><div className="wrap mast"><Wordmark/><InstallButton/><a href="/privacy.html">Privacy notice</a></div></header><Workspace/></>:['/login','/signup','/invite','/forgot-password','/reset-password'].includes(path)
+const initialTab = new URLSearchParams(window.location.search).get('view') === 'sops' ? 'sops' : 'attendance';
+const content = path === '/' ? <><Header landing/><Landing footerBrand={<Wordmark/>} installButton={<InstallButton/>}/></> : path==='/workspace'?<><header><div className="wrap mast"><Wordmark/><InstallButton/><a href="/privacy.html">Privacy notice</a></div></header><Workspace initialTab={initialTab}/></>:['/login','/signup','/invite','/forgot-password','/reset-password'].includes(path)
   ? <><Header/><Account path={path}/></> : <main id="content" className="wrap entry"><h1>Page unavailable</h1><a className="button glass" href="/">Return to AsheIntern</a></main>;
 createRoot(document.getElementById('root')).render(<><a className="skip" href="#content">Skip to content</a>{content}</>);
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

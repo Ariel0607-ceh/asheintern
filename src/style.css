@@ -31,6 +31,7 @@ nav { gap: .25rem; flex-wrap: wrap }
 :focus-visible { outline: 3px solid #375ea5; outline-offset: 3px }
 header :focus-visible, footer :focus-visible { outline-color: var(--gold) }
 .skip { position: fixed; z-index: 4; top: .5rem; left: .5rem; padding: .75rem; background: white; transform: translateY(-160%) }
+.skip:not(:focus) { clip-path: inset(50%); opacity: 0; pointer-events: none }
 .skip:focus { transform: none }
 h1, h2, h3, p { margin: 0 }
 h1 { font-size: clamp(3.6rem,7.6vw,7.6rem); line-height: .96; letter-spacing: -.075em; font-weight: 650 }
