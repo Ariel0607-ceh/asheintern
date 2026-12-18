@@ -3,6 +3,7 @@ import React, { useEffect, useState, useId } from "react";
 import "./workspace.css";
 
 import { Files } from "./Files.jsx";
+import { SopContent, SopEditor } from "./SopContent.jsx";
 
 async function api(path, method = "GET", body) {
   const result = await fetch("/api/" + path, {
@@ -36,7 +37,7 @@ async function api(path, method = "GET", body) {
     throw Object.assign(
       new Error(
         result.status === 413
-          ? "Your 250 MiB upload allowance is full."
+          ? "The account or project upload allowance is full."
           : result.status === 410 && path === "reset-password"
             ? "This password reset link has expired or was already used."
             : messages[result.status] || "Unable to complete this request.",
@@ -75,7 +76,7 @@ const labels = {
 function Fields({ names, values = {}, errors = {}, login = false, demo = false }) {
   const prefix = useId();
 
-  return names.map((name) => (
+  return names.map((name) => name === "content" ? <SopEditor key={name} value={values[name] || ""} error={errors[name]} /> : (
     <label key={name}>
       {labels[name] || name[0].toUpperCase() + name.slice(1)}
 
@@ -85,7 +86,7 @@ function Fields({ names, values = {}, errors = {}, login = false, demo = false }
             <option key={s}>{s}</option>
           ))}
         </select>
-      ) : ["description", "content", "remarks"].includes(name) ? (
+      ) : ["description", "remarks"].includes(name) ? (
         <textarea
           name={name}
 
@@ -392,6 +393,13 @@ export const workspaceSectionLabels = {
   users: "Accounts",
 };
 
+const accountRoleLabels = {
+  student: "Student",
+  sv_academic: "Academic / University supervisor",
+  sv_internship: "Internship supervisor",
+  staff: "Staff",
+};
+
 export function Workspace({ request = api, demo = false, initialTab = demo ? "sops" : "attendance" } = {}) {
   const Container = demo ? "div" : "main";
   const Title = demo ? "h3" : "h1";
@@ -409,7 +417,8 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
     [refresh, reload] = useState(0),
     [search, filter] = useState(""),
     [link, setLink] = useState(""),
-    [pendingDelete, setPendingDelete] = useState(null);
+    [pendingDelete, setPendingDelete] = useState(null),
+    [accountStatus, setAccountStatus] = useState("active");
 
   useEffect(() => {
     (async () => {
@@ -495,14 +504,11 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
       </Container>
     );
 
-  const visibleRows = rows.filter(
-    (r) =>
-      tab !== "sops" ||
-      [r.title, r.category, r.content]
-        .join(" ")
-        .toLowerCase()
-        .includes(search.toLowerCase()),
-  );
+  const visibleRows = rows.filter(r => {
+    if (tab === "sops") return [r.title, r.category, r.content].join(" ").toLowerCase().includes(search.toLowerCase());
+    if (tab === "users" && accountStatus !== "all") return Boolean(r.deactivated_at) === (accountStatus === "inactive");
+    return true;
+  });
 
   const student = actor.role === "student",
     owner = actor.role === "sv_internship",
@@ -645,6 +651,15 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
         </label>
       )}
 
+      {tab === "users" && <label>
+        Account status
+        <select aria-label="Account status" value={accountStatus} onChange={event => setAccountStatus(event.target.value)}>
+          <option value="active">Active accounts</option>
+          <option value="inactive">Archived accounts</option>
+          <option value="all">All accounts</option>
+        </select>
+      </label>}
+
       {ids[tab] && (
         <div className="paper">
           {listState === "loading" && <p role="status">Loading records…</p>}
@@ -655,7 +670,7 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
 
           {listState === "ready" && !visibleRows.length && (
             <p role="status">
-              {rows.length
+              {tab === "users" ? "No accounts match this status." : rows.length
                 ? "No SOPs match your search."
                 : "No records to show."}
             </p>
@@ -665,7 +680,10 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
             <article key={r[ids[tab]]}>
               <h3>{r.title || r.name || r.date}</h3>
 
-              <p>
+              {tab === "sops" ? <>
+                <p className="sop-category">{r.category}</p>
+                <SopContent demo={demo}>{r.content}</SopContent>
+              </> : <p>
                 {tab === "attendance"
                   ? [
                       r.time_source,
@@ -684,12 +702,12 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
                       ? [
                           r.email,
 
-                          r.role,
+                          accountRoleLabels[r.role] || r.role,
 
                           r.deactivated_at ? "Inactive" : "Active",
                         ].join(" · ")
-                      : r.category + " · " + r.content}
-              </p>
+                      : ""}
+              </p>}
 
               {r.edited && <small>Edited</small>}
 

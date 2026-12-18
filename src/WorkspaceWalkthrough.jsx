@@ -66,7 +66,7 @@ function sampleWorkspace(role, profiles, records) {
           return { attachment_id: file.attachment_id };
         }
         if (action === "link") {
-          list.push({ attachment_id: records.nextAttachmentId++, filename: "Video link", video_url: data.url, ready: true });
+          list.push({ attachment_id: records.nextAttachmentId++, filename: data.label || "Video link", video_url: data.url, ready: true });
           attachments.set(parent, list);
         } else {
           const file = list.find(item => item.attachment_id === Number(attachmentId));
@@ -178,7 +178,7 @@ const steps = [
   { tab: "academic-accept", flow: "academic", role: "sv_academic", account: "academic", workspaceTab: "attendance", label: "Accept invitation", title: "Accept the academic invitation", text: "New supervisors create an account and sign in. An existing supervisor can log in and accept the invitation using the account they already have." },
   { tab: "academic-attendance", flow: "academic", role: "sv_academic", workspaceTab: "attendance", label: "Review attendance", title: "Review a student’s attendance", text: "Open Attendance and select the linked student to review their attendance status, clock-in and clock-out times." },
   { tab: "academic-activities", flow: "academic", role: "sv_academic", workspaceTab: "activities", label: "Review activities", title: "Review a student’s daily activities", text: "Open Daily activities to read the student’s tasks, hours, descriptions and photos. Linked student records are read-only for academic supervisors." },
-  { tab: "owner-create", flow: "supervisor", role: "sv_internship", workspaceTab: "sops", label: "Create SOP", title: "Create a company procedure", text: "Open SOP library, enter the title, category and procedure, then save the new SOP." },
+  { tab: "owner-create", flow: "supervisor", role: "sv_internship", workspaceTab: "sops", label: "Create SOP", title: "Create a company procedure", text: "Open SOP library, enter the title, category and procedure, format the instructions and preview them before saving." },
   { tab: "owner-edit", flow: "supervisor", role: "sv_internship", workspaceTab: "sops", label: "Edit SOP", title: "Keep procedures up to date", text: "Find a procedure, choose Edit, update the instructions and save the changes." },
   { tab: "owner-files", flow: "supervisor", role: "sv_internship", workspaceTab: "sops", label: "Add attachments", title: "Attach reference materials", text: "Expand Attachments, choose a file and upload it. You can also save a video link alongside the procedure." },
   { tab: "owner-delete", flow: "supervisor", role: "sv_internship", workspaceTab: "sops", label: "Delete SOP", title: "Remove an outdated procedure", text: "Find the procedure, choose Delete and confirm. Deleting an SOP also removes its saved attachments." },
@@ -186,7 +186,7 @@ const steps = [
   { tab: "owner-activities", flow: "supervisor", role: "sv_internship", workspaceTab: "activities", label: "Review activities", title: "Review intern activities", text: "Open Daily activities and select an assigned student to review tasks, hours, descriptions and photos." },
 ];
 const flows = [
-  ["internship", "Internship"], ["supervisor", "Internship supervisor"], ["academic", "Academic supervision"], ["staff", "Staff onboarding"],
+  ["internship", "Internship"], ["supervisor", "Internship supervisor"], ["academic", "Academic / University supervisor"], ["staff", "Staff onboarding"],
 ];
 const tabFor = step => step.workspaceTab || (step.role === "staff" ? "sops" : step.tab);
 const travelTime = 850;
@@ -348,8 +348,16 @@ export function WorkspaceWalkthrough() {
         }
       } else if (step.tab === "owner-create") {
         await search("");
-        for (const [name, value] of [["title", createTitle], ["category", "Warehouse"], ["content", "Check the order quantity and book condition before packing."]])
+        for (const [name, value] of [["title", createTitle], ["category", "Warehouse"], ["content", "Check the order quantity and book condition before packing.\nConfirm shipping details."]])
           await pointAt(`[name="${name}"]`, type(value));
+        await pointAt('textarea[name="content"]', element => {
+          element.focus();
+          element.setSelectionRange(0, element.value.indexOf("\n"));
+        });
+        await pointAt(() => [...viewport.current.querySelectorAll(".sop-formatting button")].find(button => button.textContent === "Bold"), click);
+        await pointAt('textarea[name="content"]', element => { element.focus(); element.select(); });
+        await pointAt(() => [...viewport.current.querySelectorAll(".sop-formatting button")].find(button => button.textContent === "Bullets"), click);
+        await pointAt(() => [...viewport.current.querySelectorAll(".sop-formatting button")].find(button => button.textContent === "Preview"), click);
         await saveRecord();
         await search(createTitle);
         await pointAt(() => article(createTitle)?.querySelector("h3"));
@@ -358,7 +366,7 @@ export function WorkspaceWalkthrough() {
         await pointAt(() => articleButton("Receiving stock", "Edit"), click);
         await pointAt('textarea[name="content"]', type("Check the delivery against the packing list, photograph any damage and report differences to the supervisor."));
         await saveRecord();
-        await pointAt(() => article("Receiving stock")?.querySelector("p"));
+        await pointAt(() => article("Receiving stock")?.querySelector(".sop-content"));
       } else if (step.tab === "owner-files") {
         await search("Order processing");
         const target = () => article("Order processing");
@@ -367,8 +375,9 @@ export function WorkspaceWalkthrough() {
         await pointAt(() => target()?.querySelector('input[type="file"]'), selectExampleFile);
         await pointAt(() => articleButton("Order processing", "Upload file"), click);
         await pointAt(() => [...(target()?.querySelectorAll("details a") || [])].find(element => element.textContent === "SOP-checklist.webp"));
+        await pointAt(() => target()?.querySelector('input[name="label"]'), type("Video link"));
         await pointAt(() => target()?.querySelector('input[name="url"]'), type("https://example.test/sop-video"));
-        await pointAt(() => articleButton("Order processing", "Save video link"), click);
+        await pointAt(() => articleButton("Order processing", "Save link"), click);
         await pointAt(() => [...(target()?.querySelectorAll("details a") || [])].find(element => element.textContent === "Video link"));
       } else if (step.tab === "owner-delete") {
         await search(deleteTitle);

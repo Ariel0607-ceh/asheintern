@@ -60,6 +60,14 @@ try {
     );
     await client.query("INSERT INTO migrations VALUES(4)");
   }
+  if (!(await client.query("SELECT 1 FROM migrations WHERE version=5")).rowCount) {
+    await client.query(await readFile(new URL("../db/migrations/005_test_accounts_and_storage_budget.sql", import.meta.url), "utf8"));
+    await client.query("INSERT INTO migrations VALUES(5)");
+  }
+  if (!(await client.query("SELECT 1 FROM migrations WHERE version=6")).rowCount) {
+    await client.query(await readFile(new URL("../db/migrations/006_archive_legacy_logbook_fixture.sql", import.meta.url), "utf8"));
+    await client.query("INSERT INTO migrations VALUES(6)");
+  }
   if (process.argv.includes("--seed")) {
     const ids = {};
     for (const role of ["sv_internship", "sv_academic", "student"]) {

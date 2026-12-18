@@ -99,6 +99,21 @@
   margin-block: 0.65rem;
   white-space: pre-wrap;
 }
+.sop-editor { display: grid; gap: .55rem; min-width: 0; }
+.sop-formatting { display: flex; flex-wrap: wrap; gap: .35rem; }
+.sop-formatting button { padding-inline: .65rem; font-size: .85rem; }
+.sop-formatting button[aria-pressed="true"] { background: var(--navy); color: white; }
+.sop-editor textarea { width: 100%; min-height: 10rem; }
+.sop-editor small, .attachment-hint { color: #525c72; line-height: 1.5; }
+.sop-preview { border: 1px solid var(--line); border-radius: 8px; padding: .85rem; }
+.sop-category { color: #525c72; font-size: .9rem; }
+.sop-content { line-height: 1.65; overflow-wrap: anywhere; }
+.sop-content ul { list-style: disc; padding-inline-start: 1.5rem; margin-block: .6rem; }
+.sop-content ol { list-style: decimal; padding-inline-start: 1.5rem; margin-block: .6rem; }
+.sop-content li { margin-block: .25rem; }
+.sop-content h4 { font-size: 1.12rem; font-weight: 700; margin-block: .8rem .4rem; }
+.sop-content blockquote { border-inline-start: 3px solid var(--gold); padding-inline-start: .75rem; }
+.sop-content pre { overflow-x: auto; max-width: 100%; }
 .workspace select option {
   color: var(--navy);
   background: white;

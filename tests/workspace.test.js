@@ -46,6 +46,8 @@ test("authenticated student and supervisor workflows on isolated PostgreSQL", as
   await database.exec(
     await readFile(new URL("../db/migrations/004_staff_invites.sql", import.meta.url), "utf8"),
   );
+  await database.exec(await readFile(new URL("../db/migrations/005_test_accounts_and_storage_budget.sql", import.meta.url), "utf8"));
+  await database.exec(await readFile(new URL("../db/migrations/006_archive_legacy_logbook_fixture.sql", import.meta.url), "utf8"));
   const db = {
     query: async (sql, args) => {
       const r = await database.query(sql, args);
@@ -163,6 +165,12 @@ test("authenticated student and supervisor workflows on isolated PostgreSQL", as
   await action(owner, "files/sops/1/link", {
     url: "https://example.test/video",
   }).expect(201);
+  await action(owner, "files/sops/1/link", {
+    url: "https://example.test/guide", label: "Reference guide",
+  }).expect(201);
+  await action(owner, "files/sops/1/link", { url: "javascript:alert(1)", label: "Unsafe" }).expect(400);
+  await db.query("INSERT INTO users(name,email,password_hash,role,qa_account,deactivated_at) VALUES('Archived test','archive-qa@example.test',$1,'staff',true,now())", [hash]);
+  assert(!(await owner.get("/api/users").expect(200)).body.some(u => u.email === "archive-qa@example.test"));
   const staffEmail = "new-staff@example.test";
   const staffPassword = "!";
   const productionOrigin = "https://asheintern.example.test";
@@ -189,18 +197,18 @@ test("authenticated student and supervisor workflows on isolated PostgreSQL", as
   await staffAction(staff, "login", { email: staffEmail, password: staffPassword }).expect(200);
   assert.equal((await staff.get("/api/me").expect(200)).body.role, "staff");
   assert.equal((await staff.get("/api/sops").expect(200)).body[0].title, "Orders");
-  assert.equal((await staff.get("/api/files/sops/1").expect(200)).body[0].video_url, "https://example.test/video");
+  const sopLinks = (await staff.get("/api/files/sops/1").expect(200)).body;
+  assert(sopLinks.some(link => link.video_url === "https://example.test/video"));
+  assert(sopLinks.some(link => link.filename === "Reference guide" && link.video_url === "https://example.test/guide"));
   await staff.head("/api/files/sops/1").expect(200);
   await request(app).get("/api/files/sops/1").expect(401);
   for (const path of ["students", base + "attendance", base + "activities", base + "logbook", "files/activities/1", "users"])
     await staff.get("/api/" + path).expect(403);
   for (const [method, path] of [["post", "sops"], ["put", "sops/1"], ["delete", "sops/1"], ["post", "files/sops/1/link"], ["post", "staff-invitations"]])
     await staffAction(staff, path, {}, method).expect(403);
-  await action(owner, "files/sops/1/grant", {
-    filename: "large.pdf",
-    type: "application/pdf",
-    size: 11 * 1024 ** 2,
-  }).expect(400);
+  for (const [filename, type, max] of [["large.pdf", "application/pdf", 5], ["large.mp4", "video/mp4", 10], ["large.webm", "video/webm", 10], ["large.webp", "image/webp", 2]]) {
+    await action(owner, "files/sops/1/grant", { filename, type, size: max * 1024 ** 2 + 1 }).expect(400);
+  }
   const registration = {
     name: "Future student",
     email: "new@example.test",
@@ -292,6 +300,14 @@ test("authenticated student and supervisor workflows on isolated PostgreSQL", as
   await db.query("UPDATE blob_deletions SET retry_after=now()");
   await drainDeletes(db, async () => {});
   await db.query(reserve, ["recovered", 1]);
+  const projectReserve = "INSERT INTO attachments(sop_id,uploaded_by,pathname,filename,media_type,size_bytes) VALUES(1,$1,$2,'project.mp4','video/mp4',$3)";
+  for (const [userId, size] of [[1, 250 * 1024 ** 2 - 1], [2, 250 * 1024 ** 2], [3, 250 * 1024 ** 2]]) {
+    await db.query(projectReserve, [userId, "project-quota-" + userId, size]);
+  }
+  await assert.rejects(db.query(projectReserve, [4, "over-project-budget", 1]), { code: "P5001" });
+  await db.query("DELETE FROM attachments WHERE pathname LIKE 'project-quota-%'");
+  await db.query("UPDATE blob_deletions SET retry_after=now() WHERE pathname LIKE 'project-quota-%'");
+  await drainDeletes(db, async () => {});
   const photoFixtures = [
     { studentId: 1, day: "2026-12-11", title: "First photographed activity", paths: ["red", "green"] },
     { studentId: 1, day: "2026-12-11", title: "Second photographed activity", paths: ["blue", "pending"] },
@@ -345,6 +361,8 @@ test("authenticated student and supervisor workflows on isolated PostgreSQL", as
   t.mock.method(globalThis, "fetch", async (url, options) => {
     assert.equal(url, "https://api.resend.com/emails");
     const message = JSON.parse(options.body);
+    const origin = message.to[0] === staffEmail ? productionOrigin : process.env.APP_ORIGIN;
+    assert(message.text.includes(origin + "/reset-password#"));
     delivered.set(message.to[0], message.text.match(/reset-password#([a-f0-9]{64})/)[1]);
     return new Response(null, { status: 200 });
   });

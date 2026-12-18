@@ -59,7 +59,7 @@ export function createApp(db, store, { loadActivityPhoto = readActivityPhoto } =
         null,
         (
           await db.query(
-            "SELECT user_id,name,email,role FROM users WHERE user_id=$1 AND auth_version=$2 AND deactivated_at IS NULL",
+            "SELECT user_id,name,email,role,qa_account FROM users WHERE user_id=$1 AND auth_version=$2 AND deactivated_at IS NULL",
             [id, version],
           )
         ).rows[0] || false,
@@ -142,7 +142,7 @@ export function createApp(db, store, { loadActivityPhoto = readActivityPhoto } =
   app.post("/api/forgot-password", async (req, res) => {
     const address = email.parse(req.body?.email);
     const { RESEND_API_KEY, PASSWORD_RESET_FROM } = process.env;
-    const resetOrigin = appOrigin || [...origins][0];
+    const resetOrigin = req.get("Origin");
     if (!RESEND_API_KEY || !PASSWORD_RESET_FROM || !resetOrigin) fail(503);
     const started = Date.now();
     const token = randomBytes(32).toString("hex");
@@ -229,7 +229,7 @@ export function createApp(db, store, { loadActivityPhoto = readActivityPhoto } =
     await transaction(async (c) => {
       const owner = (
         await c.query(
-          "SELECT user_id FROM users WHERE role='sv_internship' AND deactivated_at IS NULL ORDER BY user_id LIMIT 1",
+          "SELECT user_id FROM users WHERE role='sv_internship' AND deactivated_at IS NULL AND NOT qa_account ORDER BY user_id LIMIT 1",
         )
       ).rows[0];
       if (!owner) fail(503);
@@ -265,7 +265,7 @@ export function createApp(db, store, { loadActivityPhoto = readActivityPhoto } =
     await transaction(async (c) => {
       const invite = (
         await c.query(
-          "SELECT i.* FROM academic_invites i JOIN students s USING(student_id) JOIN users u ON u.user_id=s.user_id WHERE u.deactivated_at IS NULL AND token_digest=$1 AND revoked_at IS NULL AND accepted_at IS NULL AND expires_at>now() FOR UPDATE",
+          "SELECT i.*,u.qa_account FROM academic_invites i JOIN students s USING(student_id) JOIN users u ON u.user_id=s.user_id WHERE u.deactivated_at IS NULL AND token_digest=$1 AND revoked_at IS NULL AND accepted_at IS NULL AND expires_at>now() FOR UPDATE",
           [digest(v.token)],
         )
       ).rows[0];
@@ -277,6 +277,7 @@ export function createApp(db, store, { loadActivityPhoto = readActivityPhoto } =
         if (
           supervisor.deactivated_at ||
           supervisor.role !== "sv_academic" ||
+          supervisor.qa_account !== invite.qa_account ||
           req.user?.user_id !== supervisor.user_id
         )
           fail(403);
@@ -284,8 +285,8 @@ export function createApp(db, store, { loadActivityPhoto = readActivityPhoto } =
         if (!v.name || !v.password || req.user) fail(400);
         supervisor = (
           await c.query(
-            "INSERT INTO users(name,email,password_hash,role) VALUES($1,$2,$3,'sv_academic') RETURNING user_id",
-            [v.name, invite.email, await bcrypt.hash(v.password, 12)],
+            "INSERT INTO users(name,email,password_hash,role,qa_account) VALUES($1,$2,$3,'sv_academic',$4) RETURNING user_id",
+            [v.name, invite.email, await bcrypt.hash(v.password, 12), invite.qa_account],
           )
         ).rows[0];
       }
@@ -311,13 +312,13 @@ export function createApp(db, store, { loadActivityPhoto = readActivityPhoto } =
          WHERE staff_invites.token_digest=$1 AND staff_invites.accepted_at IS NULL
            AND staff_invites.expires_at>now() AND supervisor.user_id=staff_invites.invited_by
            AND supervisor.role='sv_internship' AND supervisor.deactivated_at IS NULL
-         RETURNING staff_invites.email`,
+         RETURNING staff_invites.email, supervisor.qa_account`,
         [tokenDigest],
       );
       if (!invite.rowCount) fail(410);
       await client.query(
-        "INSERT INTO users(name,email,password_hash,role) VALUES($1,$2,$3,'staff')",
-        [values.name, invite.rows[0].email, await bcrypt.hash(values.password, 12)],
+        "INSERT INTO users(name,email,password_hash,role,qa_account) VALUES($1,$2,$3,'staff',$4)",
+        [values.name, invite.rows[0].email, await bcrypt.hash(values.password, 12), invite.rows[0].qa_account],
       );
     });
     res.sendStatus(204);
@@ -364,16 +365,17 @@ export function createApp(db, store, { loadActivityPhoto = readActivityPhoto } =
         await db.query(
           "SELECT s.*,u.name FROM students s JOIN users u USING(user_id) WHERE " +
             field +
-            "=$1 ORDER BY u.name",
-          [req.user.user_id],
+            "=$1 AND u.qa_account=$2 ORDER BY u.name",
+          [req.user.user_id, req.user.qa_account],
         )
       ).rows,
     );
   });
   app.use("/api/students/:id", async (req, res, next) => {
     const student = (
-      await db.query("SELECT * FROM students WHERE student_id=$1", [
+      await db.query("SELECT s.* FROM students s JOIN users u USING(user_id) WHERE student_id=$1 AND u.qa_account=$2", [
         z.coerce.number().int().positive().parse(req.params.id),
+        req.user.qa_account,
       ])
     ).rows[0];
     const access = recordAccess(req.user, student);
@@ -559,7 +561,7 @@ export function createApp(db, store, { loadActivityPhoto = readActivityPhoto } =
   app.use(["/api/sops", "/api/users"], (req, res, next) =>
     req.user.role === "sv_internship" ? next() : res.sendStatus(403),
   );
-  const procedure = z.object({ title: text, category: text, content: text });
+  const procedure = z.object({ title: text, category: text, content: z.string().trim().min(1).max(16000) });
   app.post("/api/sops", async (req, res) => {
     const v = procedure.parse(req.body);
     await db.query(
@@ -584,7 +586,8 @@ export function createApp(db, store, { loadActivityPhoto = readActivityPhoto } =
     res.json(
       (
         await db.query(
-          "SELECT user_id,name,email,role,created_at,deactivated_at FROM users ORDER BY created_at DESC",
+          "SELECT user_id,name,email,role,created_at,deactivated_at FROM users WHERE qa_account=$1 ORDER BY deactivated_at IS NOT NULL, name",
+          [req.user.qa_account],
         )
       ).rows,
     ),
@@ -592,9 +595,10 @@ export function createApp(db, store, { loadActivityPhoto = readActivityPhoto } =
   app.post("/api/users/:id/deactivate", async (req, res) => {
     if (String(req.user.user_id) === req.params.id) fail(409);
     await transaction(async (c) => {
-      await c.query("UPDATE users SET deactivated_at=now() WHERE user_id=$1", [
-        req.params.id,
+      const result = await c.query("UPDATE users SET deactivated_at=now() WHERE user_id=$1 AND qa_account=$2 AND deactivated_at IS NULL", [
+        req.params.id, req.user.qa_account,
       ]);
+      if (!result.rowCount) fail(404);
       await c.query(
         "UPDATE academic_invites SET revoked_at=now() WHERE student_id IN (SELECT student_id FROM students WHERE user_id=$1) AND accepted_at IS NULL AND revoked_at IS NULL",
         [req.params.id],

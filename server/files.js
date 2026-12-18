@@ -6,13 +6,9 @@ import { head, get, del, issueSignedToken, presignUrl } from "@vercel/blob";
 import { generateClientTokenFromReadWriteToken } from "@vercel/blob/client";
 import { z } from "zod";
 import { recordAccess } from "./access.js";
+import { ATTACHMENT_LIMITS, MAX_IMAGE_INPUT } from "../shared/attachment-limits.js";
 
-const max = {
-  "image/webp": 10 * 1024 ** 2,
-  "application/pdf": 10 * 1024 ** 2,
-  "video/webm": 50 * 1024 ** 2,
-  "video/mp4": 50 * 1024 ** 2,
-};
+const max = ATTACHMENT_LIMITS;
 const reject = (status) => {
   throw Object.assign(new Error(), { status });
 };
@@ -22,7 +18,7 @@ export async function readActivityPhoto(pathname) {
     abortSignal: AbortSignal.timeout(8000),
   });
   if (!blob?.stream) throw new Error("Activity photo is unavailable.");
-  if (blob.blob.contentType !== "image/webp" || blob.blob.size > max["image/webp"]) {
+  if (blob.blob.contentType !== "image/webp" || blob.blob.size > MAX_IMAGE_INPUT) {
     await blob.stream.cancel();
     throw new Error("Activity photo is not a supported image.");
   }
@@ -64,8 +60,8 @@ export function blobRoutes(db) {
     } else if (req.params.kind === "activities") {
       const student = (
         await db.query(
-          "SELECT s.* FROM students s JOIN daily_activities a USING(student_id) WHERE a.activity_id=$1",
-          [id],
+          "SELECT s.* FROM students s JOIN daily_activities a USING(student_id) JOIN users u ON u.user_id=s.user_id WHERE a.activity_id=$1 AND u.qa_account=$2",
+          [id, req.user.qa_account],
         )
       ).rows[0];
       const access = recordAccess(req.user, student);
@@ -88,11 +84,14 @@ export function blobRoutes(db) {
     ),
   );
   router.post(route + "/link", async (req, res) => {
-    const link = z.url({ protocol: /^https$/ }).parse(req.body.url);
+    const { url, label } = z.object({
+      url: z.url({ protocol: /^https$/ }).max(2048),
+      label: z.string().trim().min(1).max(120).default("Video link"),
+    }).strict().parse(req.body);
     if (req.parent !== "sop_id") reject(400);
     await db.query(
-      "INSERT INTO attachments(sop_id,uploaded_by,video_url,filename,media_type,ready) VALUES($1,$2,$3,'Video link','text/uri-list',true)",
-      [req.parentId, req.user.user_id, link],
+      "INSERT INTO attachments(sop_id,uploaded_by,video_url,filename,media_type,ready) VALUES($1,$2,$3,$4,'text/uri-list',true)",
+      [req.parentId, req.user.user_id, url, label],
     );
     res.sendStatus(201);
   });

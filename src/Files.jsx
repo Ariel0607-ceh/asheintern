@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { put } from "@vercel/blob/client";
+import { ATTACHMENT_LIMITS, MAX_IMAGE_INPUT, MiB } from "../shared/attachment-limits.js";
 
 async function prepare(file, photosOnly) {
   if (!file) throw Error("Choose a file.");
   if (file.type.startsWith("image/")) {
-    if (file.size > 10 * 1024 ** 2) throw Error("Choose an image under 10 MB.");
+    if (file.size > MAX_IMAGE_INPUT) throw Error("Choose an image of 10 MiB or less before compression.");
     const image = await createImageBitmap(file);
     const scale = Math.min(1, 1920 / Math.max(image.width, image.height));
     const canvas = document.createElement("canvas");
@@ -18,19 +19,20 @@ async function prepare(file, photosOnly) {
       );
       if (!blob || blob.type !== "image/webp")
         throw Error("This browser could not convert the image to WebP.");
-      if (blob.size <= 500000 || quality === 0.4)
+      if (blob.size <= 500000 || (quality === 0.4 && blob.size <= ATTACHMENT_LIMITS["image/webp"]))
         return new File([blob], file.name.replace(/\.[^.]*$/, "") + ".webp", {
           type: "image/webp",
         });
     }
+    throw Error("This image is still larger than 2 MiB after compression. Choose a smaller image.");
   }
   if (
     photosOnly ||
     !["application/pdf", "video/webm", "video/mp4"].includes(file.type)
   )
     throw Error("Unsupported file type.");
-  if (file.size > (file.type === "application/pdf" ? 10 : 50) * 1024 ** 2)
-    throw Error("File exceeds the size limit.");
+  const limit = ATTACHMENT_LIMITS[file.type];
+  if (file.size > limit) throw Error(`Choose a file of ${limit / MiB} MiB or less.${file.type.startsWith("video/") ? " For longer videos, add a YouTube or other HTTPS link." : ""}`);
   return file;
 }
 export function Files({ api, kind, id, editable, demo = false }) {
@@ -131,6 +133,7 @@ export function Files({ api, kind, id, editable, demo = false }) {
                 }
               />
             </label>
+            <small className="attachment-hint">Images are compressed to at most 2 MiB (10 MiB original).{kind === "sops" && " PDF: 5 MiB. MP4/WebM: 10 MiB. Use an HTTPS link for longer videos."}</small>
             <button disabled={busy}>
               {busy ? (progress ? "Uploading " + progress + "%" : "Uploading…") : "Upload file"}
             </button>
@@ -143,6 +146,7 @@ export function Files({ api, kind, id, editable, demo = false }) {
                 try {
                   await api(path + "/link", "POST", {
                     url: f.elements.url.value,
+                    label: f.elements.label.value.trim() || "Reference link",
                   });
                   setFiles(await api(path));
                   f.reset();
@@ -152,10 +156,14 @@ export function Files({ api, kind, id, editable, demo = false }) {
               }}
             >
               <label>
-                Video link
+                Link title (optional)
+                <input type="text" name="label" maxLength={120} placeholder="e.g. Packing tutorial" />
+              </label>
+              <label>
+                Reference or video link
                 <input type="url" name="url" required />
               </label>
-              <button>Save video link</button>
+              <button>Save link</button>
             </form>
           )}
         </>
