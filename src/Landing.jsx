@@ -11,7 +11,7 @@ const features = [
   {
     icon: "activity",
     title: "Record your internship",
-    text: "Check in and out or enter attendance manually. Record daily tasks and hours, and attach photos to your activities.",
+    text: "Clock in and clock out or enter attendance manually. Record daily tasks and hours, and attach photos to your activities.",
   },
   {
     icon: "document",
@@ -21,7 +21,7 @@ const features = [
 ];
 
 const roles = [
-  ["Student", "Check in and out, record your work, read the company SOPs, and download your own editable Word logbook."],
+  ["Student", "Clock in and clock out, record your work, read the company SOPs, and download your own editable Word logbook."],
   ["Academic supervisor", "Accept a student’s invitation to review their attendance and daily activities. You can also read the company SOPs."],
   ["Internship supervisor", "Maintain the SOP library, invite staff, review student records, and deactivate accounts when access ends."],
   ["Staff", "Accept an invitation to read company procedures and open supporting files in the SOP library."],

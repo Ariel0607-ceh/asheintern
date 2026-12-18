@@ -43,7 +43,7 @@ function sampleWorkspace() {
 
 const steps = [
   { tab: "sops", title: "Find a company procedure", text: "Search the SOP library by task or category, then read the procedure on the page." },
-  { tab: "attendance", title: "Record your check-in", text: "Choose an attendance status and check in. The workspace shows your recorded time." },
+  { tab: "attendance", title: "Record your attendance", text: "Choose an attendance status and clock in. The workspace shows your recorded time and lets you clock out." },
   { tab: "activities", title: "Save a daily activity", text: "Enter the date, task, description, and hours. You can attach photos to saved activities in your account." },
   { tab: "logbook", title: "Choose your export dates", text: "Select a date range for an editable Word logbook with your attendance, activities, and photos." },
 ];
@@ -119,10 +119,10 @@ export function WorkspaceWalkthrough() {
         await pointAt(".workspace article h3");
       } else if (step.tab === "attendance") {
         await pointAt('.clock-panel select[name="status"]');
-        const checkIn = () => [...viewport.current.querySelectorAll(".clock-panel button")]
-          .find((button) => button.textContent.trim() === "Check in");
-        await pointAt(() => checkIn() ?? viewport.current.querySelector(".recorded-time"),
-          (element) => { if (element === checkIn()) click(element); });
+        const clockIn = () => [...viewport.current.querySelectorAll(".clock-panel button")]
+          .find((button) => button.textContent.trim() === "Clock in");
+        await pointAt(() => clockIn() ?? viewport.current.querySelector(".recorded-time"),
+          (element) => { if (element === clockIn()) click(element); });
       } else if (step.tab === "activities") {
         for (const [field, value] of [["date", day()], ["title", "Check incoming orders"], ["description", "Reviewed quantities before confirming the delivery."], ["hours_spent", "1"]])
           await pointAt(`[name="${field}"]`, type(value));

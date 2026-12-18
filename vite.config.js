@@ -17,5 +17,8 @@ export default defineConfig(({ mode }) => {
       });
     },
   };
-  return { plugins: [tailwind(), localApi] };
+  return {
+    plugins: [tailwind(), localApi],
+    build: { rollupOptions: { input: { main: "index.html", privacy: "privacy.html" } } },
+  };
 });

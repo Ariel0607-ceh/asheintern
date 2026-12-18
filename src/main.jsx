@@ -33,17 +33,17 @@ function InstallButton() {
       <form method="dialog"><button className="button glass">Done</button></form>
     </dialog></>;
 }
-function Header({ landing = false }) {
+function Header({ landing = false, privacy = false }) {
   return (
-    <header className={landing ? "landing-masthead" : undefined}>
+    <header className={landing ? `landing-masthead${privacy ? ' privacy-masthead' : ''}` : undefined}>
       <div className="wrap mast">
         <Wordmark />
         <nav aria-label="Main navigation">
           {landing && <>
-            <a className="navlink glass" href="#about">About</a>
-            <a className="navlink glass" href="#walkthrough">How it works</a>
+            <a className="navlink glass" href={privacy ? "/#about" : "#about"}>About</a>
+            <a className="navlink glass" href={privacy ? "/#walkthrough" : "#walkthrough"}>How it works</a>
           </>}
-          <a className="navlink glass" href={landing ? "#roles" : "/#roles"}>Roles</a>
+          <a className="navlink glass" href={landing && !privacy ? "#roles" : "/#roles"}>Roles</a>
           {!landing && <InstallButton />}
           <a className="login glass" href="/login">Log in</a>
         </nav>
@@ -52,10 +52,15 @@ function Header({ landing = false }) {
   );
 }
 const path = window.location.pathname.replace(/\/$/, '') || '/';
+const privacy = path === '/privacy.html';
 const initialTab = new URLSearchParams(window.location.search).get('view') === 'sops' ? 'sops' : 'attendance';
 const content = path === '/' ? <><Header landing/><Landing footerBrand={<Wordmark/>} installButton={<InstallButton/>}/></> : path==='/workspace'?<><header><div className="wrap mast"><Wordmark/><InstallButton/><a href="/privacy.html">Privacy notice</a></div></header><Workspace initialTab={initialTab}/></>:['/login','/signup','/invite','/staff-invite','/forgot-password','/reset-password'].includes(path)
   ? <><Header/><Account path={path}/></> : <main id="content" className="wrap entry"><h1>Page unavailable</h1><a className="button glass" href="/">Return to AsheIntern</a></main>;
-createRoot(document.getElementById('root')).render(<><a className="skip" href="#content">Skip to content</a>{content}</>);
+if (privacy) {
+  createRoot(document.getElementById('privacy-header')).render(<Header landing privacy/>);
+} else {
+  createRoot(document.getElementById('root')).render(<><a className="skip" href="#content">Skip to content</a>{content}</>);
+}
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').catch(() => {});
 }

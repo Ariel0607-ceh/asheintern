@@ -285,3 +285,9 @@ Internship supervisors can create a single-use, 72-hour staff invitation for an 
 The landing photo now shows a staff member walking an intern through a printed SOP checklist. The public roles and bilingual privacy notice cover invited staff access. The isolated database tests verified invitation permissions, replacement and reuse, read-only SOP access and short-password creation and reset using dummy accounts.
 
 On 18 December 2026, a temporary supervisor issued an invitation through the live app and a dummy staff member accepted it, signed in with a one-character password and opened the SOP-only workspace. The dummy account could read the test procedure and download its private attachment. The server denied access to student records and administration, rejected edits and invitation reuse, and rejected attachment access after sign-out. Both test accounts were disabled and the test procedure was removed. The updated landing page loaded the correct hero image without horizontal overflow at 320, 390, 768 and 1440 pixels.
+
+### Brand consistency and attendance terminology
+
+The privacy notice uses the same masthead, logo and navigation as the public landing page, with English content. Added spacing between the white and gold hero headline lines. Updated the attendance controls, recorded-time messages, manual entry labels and walkthrough to use Clock in and Clock out.
+
+At the account owner's explicit request, the three original account passwords were updated and verified in one database transaction. Their emails, names, roles and existing placement records were preserved. Outstanding sessions and recovery links were invalidated as part of the password changes. The ignored local credential reference was updated. UI and attendance tests use fictional records only.

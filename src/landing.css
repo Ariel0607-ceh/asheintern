@@ -16,6 +16,7 @@
   z-index: 3;
   background: #100d39;
 }
+.privacy-masthead { position: relative; }
 .landing-masthead .mast { min-height: 5rem; }
 .landing-masthead .brand img { width: clamp(7rem, 19vw, 10rem); }
 .landing-masthead .login { margin-inline-start: .7rem; }
@@ -64,6 +65,7 @@
 }
 .landing-intro h1 em {
   display: block;
+  margin-top: .16em;
   color: var(--gold);
   font-family: Georgia, serif;
   font-weight: 400;

@@ -67,9 +67,9 @@ const labels = {
 
   hours_spent: "Hours spent",
 
-  check_in: "Check-in time",
+  check_in: "Clock-in time",
 
-  check_out: "Check-out time",
+  check_out: "Clock-out time",
 };
 
 function Fields({ names, values = {}, errors = {}, login = false }) {
@@ -582,9 +582,9 @@ export function Workspace({ request = api, demo = false, initialTab = "attendanc
 
           <p>
             {current?.check_out
-              ? "Checked out at"
+              ? "Clocked out at"
               : current?.check_in
-                ? "Checked in at"
+                ? "Clocked in at"
                 : "No clock event today"}
           </p>
 
@@ -617,7 +617,7 @@ export function Workspace({ request = api, demo = false, initialTab = "attendanc
               )}
 
               <button className="button glass">
-                {current?.check_in ? "Check out" : "Check in"}
+                {current?.check_in ? "Clock out" : "Clock in"}
               </button>
             </form>
           )}
