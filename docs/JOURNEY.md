@@ -293,3 +293,7 @@ The privacy notice uses the same masthead, logo and navigation as the public lan
 At the account owner's explicit request, the three original account passwords were updated and verified in one database transaction. Their emails, names, roles and existing placement records were preserved. Outstanding sessions and recovery links were invalidated as part of the password changes. The ignored local credential reference was updated. UI and attendance tests use fictional records only.
 
 The production build and all nine automated tests passed. Browser checks on the local build and Vercel production passed at 320, 390, 768 and 1440 pixels. The shared privacy masthead, English-only content, responsive hero gap, and sample Clock in and Clock out actions were verified without signing in to the main accounts.
+
+### Staff onboarding walkthrough
+
+The landing walkthrough now offers Internship and Staff onboarding choices. The staff guide renders the same internship supervisor workspace, staff invitation and login forms, and SOP-only staff workspace used by the live app. The cursor demonstrates creating and copying an invitation, accepting it and signing in, then searching a procedure and revealing its attachment. Visitors can use the sample controls directly. Sample invitations, credentials and procedure records stay in memory and the demonstration uses no application API calls or real invitation links.

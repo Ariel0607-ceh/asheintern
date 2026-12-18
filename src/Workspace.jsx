@@ -72,7 +72,7 @@ const labels = {
   check_out: "Clock-out time",
 };
 
-function Fields({ names, values = {}, errors = {}, login = false }) {
+function Fields({ names, values = {}, errors = {}, login = false, demo = false }) {
   const prefix = useId();
 
   return names.map((name) => (
@@ -98,7 +98,7 @@ function Fields({ names, values = {}, errors = {}, login = false }) {
           name={name}
 
           autoComplete={
-            name === "password"
+            demo ? "off" : name === "password"
               ? login
                 ? "current-password"
                 : "new-password"
@@ -142,12 +142,13 @@ function Fields({ names, values = {}, errors = {}, login = false }) {
   ));
 }
 
-function Form({ names, onSave, button, values, report }) {
+function Form({ names, onSave, button, values, report, demo = false }) {
   const [busy, setBusy] = useState(false),
     [errors, setErrors] = useState({});
 
   return (
     <form
+      autoComplete={demo ? "off" : undefined}
       onSubmit={async (event) => {
         event.preventDefault();
 
@@ -177,6 +178,7 @@ function Form({ names, onSave, button, values, report }) {
         values={values}
         errors={errors}
         login={button === "Log in"}
+        demo={demo}
       />
 
       <button className="button glass" disabled={busy}>
@@ -229,38 +231,39 @@ function PasswordRecovery({ reset }) {
   );
 }
 
-export function Account({ path }) {
+export function Account({ path, ...options }) {
   if (path === "/forgot-password" || path === "/reset-password")
     return <PasswordRecovery reset={path === "/reset-password"} />;
-  return <LoginOrRegistration path={path} />;
+  return <LoginOrRegistration path={path} {...options} />;
 }
 
-function LoginOrRegistration({ path }) {
+function LoginOrRegistration({ path, request = api, demo = false, token = location.hash.slice(1), navigate = (url) => location.assign(url) }) {
   const [message, setMessage] = useState("");
+  const Container = demo ? "div" : "main";
+  const Title = demo ? "h3" : "h1";
 
   const signup = path === "/signup",
     academicInvite = path === "/invite",
     staffInvite = path === "/staff-invite",
     invite = academicInvite || staffInvite;
 
-  const token = location.hash.slice(1);
 
   const save = async (v) => {
     if (invite) {
-      await api(staffInvite ? "accept-staff" : "accept", "POST", { ...v, token });
+      await request(staffInvite ? "accept-staff" : "accept", "POST", { ...v, token });
 
-      sessionStorage.removeItem("pendingInvite");
+      if (!demo) sessionStorage.removeItem("pendingInvite");
 
-      location.assign(staffInvite ? "/login?view=sops" : "/login");
+      navigate(staffInvite ? "/login?view=sops" : "/login");
     } else if (signup) {
-      await api("signup", "POST", v);
+      await request("signup", "POST", v);
 
-      location.assign("/login");
+      navigate("/login");
     } else {
-      await api("login", "POST", v);
+      await request("login", "POST", v);
 
-      location.assign(
-        sessionStorage.getItem("pendingInvite")
+      navigate(
+        demo ? "/workspace?view=sops" : sessionStorage.getItem("pendingInvite")
           ? "/invite#" + sessionStorage.getItem("pendingInvite")
           : new URLSearchParams(location.search).get("view") === "sops"
             ? "/workspace?view=sops"
@@ -270,19 +273,20 @@ function LoginOrRegistration({ path }) {
   };
 
   return (
-    <main id="content" className="workspace wrap">
-      <h1>
+    <Container id={demo ? undefined : "content"} className="workspace wrap">
+      <Title className={demo ? "workspace-demo-title" : undefined}>
         {staffInvite ? "Staff SOP invitation" : academicInvite
           ? "Academic supervisor invitation"
           : signup ? "Create student account" : "Log in"}
-      </h1>
+      </Title>
 
       <div className="paper">
         {staffInvite && <p>Set your password, then sign in with the email your supervisor invited.</p>}
-        {path === "/login" && new URLSearchParams(location.search).get("password") === "updated" && (
+        {!demo && path === "/login" && new URLSearchParams(location.search).get("password") === "updated" && (
           <p role="status">Password updated. Log in with your new password.</p>
         )}
         <Form
+          demo={demo}
           names={
             invite
               ? ["name", "password"]
@@ -313,7 +317,10 @@ function LoginOrRegistration({ path }) {
 
           onSave={save}
         />
-        {path === "/login" && <p><a href="/forgot-password">Forgot password?</a></p>}
+        {path === "/login" && <p><a href="/forgot-password" onClick={demo ? (event) => {
+          event.preventDefault();
+          setMessage("Password recovery is available from the live login page.");
+        } : undefined}>Forgot password?</a></p>}
 
         {academicInvite && (
           <>
@@ -348,7 +355,7 @@ function LoginOrRegistration({ path }) {
       </div>
 
       {message && <p role="alert">{message}</p>}
-    </main>
+    </Container>
   );
 }
 
@@ -380,7 +387,7 @@ export const workspaceSectionLabels = {
   users: "Accounts",
 };
 
-export function Workspace({ request = api, demo = false, initialTab = "attendance" } = {}) {
+export function Workspace({ request = api, demo = false, initialTab = demo ? "sops" : "attendance" } = {}) {
   const Container = demo ? "div" : "main";
   const Title = demo ? "h3" : "h1";
   const [attempt, retry] = useState(0),
@@ -390,7 +397,7 @@ export function Workspace({ request = api, demo = false, initialTab = "attendanc
   const [actor, user] = useState(null),
     [students, list] = useState([]),
     [sid, select] = useState(""),
-    [tab, open] = useState(demo ? "sops" : initialTab),
+    [tab, open] = useState(initialTab),
     [rows, show] = useState([]),
     [edit, setEdit] = useState(null),
     [message, report] = useState(""),
@@ -688,6 +695,7 @@ export function Workspace({ request = api, demo = false, initialTab = "attendanc
                   id={r[ids[tab]]}
 
                   editable={canEdit && !demo}
+                  demo={demo}
                 />
               )}
 
@@ -790,6 +798,7 @@ export function Workspace({ request = api, demo = false, initialTab = "attendanc
           )}
           <Form
             key={tab}
+            demo={demo}
             names={["email"]}
 
             button="Create invitation"
@@ -808,15 +817,16 @@ export function Workspace({ request = api, demo = false, initialTab = "attendanc
               Invitation link (72 hours)
               <input readOnly value={link} />
               <button
-                onClick={() =>
-                  navigator.clipboard
+                onClick={() => {
+                  if (demo) return report("Sample link copied.");
+                  return navigator.clipboard
 
                     .writeText(link)
 
                     .then(() => report("Link copied."))
 
-                    .catch(() => report("Select and copy the link above."))
-                }
+                    .catch(() => report("Select and copy the link above."));
+                }}
               >
                 Copy link
               </button>

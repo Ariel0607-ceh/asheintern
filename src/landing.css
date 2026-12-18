@@ -169,6 +169,23 @@
 }
 .demo-guide { display: flex; flex-direction: column; gap: 1.45rem; min-width: 0; padding: .15rem 0; color: white; }
 .demo-guide :focus-visible, .landing-hero :focus-visible { outline-color: var(--gold); }
+.demo-flow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .25rem;
+  padding: .25rem;
+  border: 1px solid #ffffff30;
+  border-radius: .7rem;
+}
+.demo-flow button {
+  min-height: 44px;
+  padding: .4rem .5rem;
+  border-radius: .45rem;
+  font-size: .88rem;
+  font-weight: 650;
+  color: #e1dcee;
+}
+.demo-flow button[aria-pressed="true"] { background: var(--gold); color: var(--marketing-ink); --fill: #ffe777; }
 .demo-steps { display: grid; gap: .35rem; margin: 0; padding: 0; list-style: none; }
 .demo-steps button {
   display: flex;
@@ -205,12 +222,13 @@
   font-size: .83rem;
   font-weight: 700;
 }
-.demo-window-bar span + span { color: #5a527b; font-weight: 600; }
+.demo-window-bar span + span { color: #5a527b; font-weight: 600; white-space: nowrap; }
 .demo-play { margin-top: 1rem; }
 .demo-live { position: relative; }
 .demo-live-viewport { max-height: clamp(22rem, 44svh, 29rem); overflow: auto; overscroll-behavior: contain; }
 .demo-live-viewport .workspace { width: calc(100% - 2rem); padding-block: 1rem 1.5rem; }
 .demo-live-viewport .workspace-demo-title { font-size: clamp(1.65rem, 4vw, 2.45rem); line-height: 1; }
+.demo-live-viewport .workspace-demo-title { overflow-wrap: anywhere; }
 .demo-live-viewport .workspace h2 { margin-top: 1rem; }
 .demo-live-viewport .workspace nav { margin-top: .85rem; }
 .walkthrough-pointer {

@@ -4,7 +4,7 @@ Approved direction B, 11 December 2026. On the student’s Today screen, the fir
 
 The supplied AsheIntern wordmark has a transparent background in the public masthead and footer. The browser tab and installed app use the supplied gold cap and letter icon.
 
-The public landing page leads with the SOP library and uses a midnight hero with gold serif emphasis and an editorial internship photograph. About explains the SOP workflow and the supporting internship tools. The walkthrough renders the same workspace controls with fictional records and a cursor that demonstrates search, attendance, activities and Word export. Visitors start or stop each demonstration and can use the sample controls directly. Motion follows reduced-motion preferences.
+The public landing page leads with the SOP library and uses a midnight hero with gold serif emphasis and an editorial internship photograph. About explains the SOP workflow and the supporting internship tools. The walkthrough renders the same workspace and account controls with fictional records and a cursor. Visitors can choose Internship to demonstrate search, attendance, activities and Word export, or Staff onboarding to demonstrate supervisor invitations, staff registration and login, and the read-only SOP library. Visitors start or stop each demonstration and can use the sample controls directly. Motion follows reduced-motion preferences.
 
 When updating a workspace section shown in the public walkthrough, keep the demo on the shared workspace component and shared section labels. Update its fictional data, instructions and cursor targets for any changed workflow, then run that demonstration at phone and desktop widths.
 

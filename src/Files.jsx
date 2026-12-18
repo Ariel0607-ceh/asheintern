@@ -33,7 +33,7 @@ async function prepare(file, photosOnly) {
     throw Error("File exceeds the size limit.");
   return file;
 }
-export function Files({ api, kind, id, editable }) {
+export function Files({ api, kind, id, editable, demo = false }) {
   const [files, setFiles] = useState([]),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
@@ -101,9 +101,13 @@ export function Files({ api, kind, id, editable }) {
       {files.map((f) => (
         <p key={f.attachment_id}>
           <a
-            href={f.video_url || "/api/" + path + "/" + f.attachment_id}
-            target="_blank"
+            href={demo ? "#walkthrough" : f.video_url || "/api/" + path + "/" + f.attachment_id}
+            target={demo ? undefined : "_blank"}
             rel="noopener noreferrer"
+            onClick={demo ? (event) => {
+              event.preventDefault();
+              setMessage("Sample attachment. Sign in to open company files.");
+            } : undefined}
           >
             {f.filename}
           </a>
