@@ -771,6 +771,7 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
       {forms[tab] && canEdit && (
         <div className="paper">
           <h3>{edit ? "Edit record" : "Add record"}</h3>
+          {tab === "sops" && <p className="attachment-hint">Save the SOP, then open its Attachments section to add images, videos, PDFs or reference links.</p>}
 
           <Form
             key={tab + String(edit?.[ids[tab]])}

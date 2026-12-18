@@ -133,7 +133,7 @@ export function Files({ api, kind, id, editable, demo = false }) {
                 }
               />
             </label>
-            <small className="attachment-hint">Images are compressed to at most 2 MiB (10 MiB original).{kind === "sops" && " PDF: 5 MiB. MP4/WebM: 10 MiB. Use an HTTPS link for longer videos."}</small>
+            <small className="attachment-hint">Images are compressed to at most 2 MiB (10 MiB original).{kind === "sops" && " PDF: 5 MiB. MP4/WebM: 10 MiB. Use a YouTube or other HTTPS link for longer videos."}</small>
             <button disabled={busy}>
               {busy ? (progress ? "Uploading " + progress + "%" : "Uploading…") : "Upload file"}
             </button>
