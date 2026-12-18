@@ -218,7 +218,8 @@ test("authenticated student and supervisor workflows on isolated PostgreSQL", as
   await action(request(app), "signup", registration).expect(409);
   const fresh = await action(other, "students/2/invite", {
     email: "new-academic@example.test",
-  }).expect(200);
+  }).set("Origin", productionOrigin).expect(200);
+  assert.equal(new URL(fresh.body.link).origin, productionOrigin);
   await action(request(app), "accept", {
     token: fresh.body.link.split("#")[1],
     name: "New academic",

@@ -6,14 +6,12 @@ const day = () => new Intl.DateTimeFormat("en-CA", {
 }).format(new Date());
 
 const sampleEmail = "staff@example.test";
+const academicEmail = "academic@example.test";
 const samplePassword = "Sample-pass";
 
-function sampleWorkspace(role, staff) {
-  const attendance = [];
-  const activities = [{
-    activity_id: 1, date: day(), title: "Review book orders",
-    description: "Matched the order list against stock records.", hours_spent: 1,
-  }];
+function sampleWorkspace(role, profiles, records) {
+  const { staff, academic } = profiles;
+  const { attendance, activities } = records;
   const sops = [
     { sop_id: 1, title: "Order processing", category: "Book orders", content: "Check the title and quantity against the purchase order before confirming stock." },
     { sop_id: 2, title: "Receiving stock", category: "Warehouse", content: "Check the delivery against the packing list and record any differences." },
@@ -21,10 +19,12 @@ function sampleWorkspace(role, staff) {
   return async (path, method = "GET", data) => {
     if (role === "staff" && (method !== "GET" || !/^(me|sops|files\/sops\/\d+)$/.test(path)))
       throw Error("Staff accounts can only read company procedures.");
+    if (role === "sv_academic" && method !== "GET")
+      throw Error("Academic supervisors can only review student records.");
     if (method === "GET") {
       if (path === "me") return {
-        user_id: { student: 1, sv_internship: 2, staff: 3 }[role],
-        name: { student: "Sample student", sv_internship: "Sample internship supervisor", staff: staff.name }[role],
+        user_id: { student: 1, sv_internship: 2, staff: 3, sv_academic: 4 }[role],
+        name: { student: "Sample student", sv_internship: "Sample internship supervisor", staff: staff.name, sv_academic: academic.name }[role],
         role,
       };
       if (path === "students") return [{ student_id: 1, name: "Sample student" }];
@@ -32,24 +32,29 @@ function sampleWorkspace(role, staff) {
       if (path === "students/1/attendance") return attendance.slice();
       if (path === "students/1/activities") return activities.slice();
       if (path === "files/sops/1" && role === "staff") return [{ attachment_id: 1, filename: "Order checklist.pdf" }];
+      if (path === "files/activities/1" && role === "sv_academic") return [{ attachment_id: 2, filename: "Book order review.webp" }];
       if (path.startsWith("files/")) return [];
       if (path === "users" && role === "sv_internship") return [
         { user_id: 3, name: staff.name, email: staff.email, role: "staff" },
       ];
     }
     if (path === "students/1/clock" && method === "POST") {
-      if (data.action === "in") attendance[0] = {
-        attendance_id: 1, date: day(), status: data.status, check_in: "08:42", time_source: "Server clock",
-      };
-      else if (attendance[0]) attendance[0].check_out = "17:30";
+      const current = attendance.find(row => row.date === day());
+      if (data.action === "in" && !current) attendance.unshift({
+        attendance_id: 2, date: day(), status: data.status, check_in: "08:42", time_source: "Server clock",
+      });
+      else if (current && data.action === "out") current.check_out = "17:30";
       return;
     }
     if (path === "students/1/activities" && method === "POST") {
       activities.unshift({ ...data, activity_id: Date.now() });
       return;
     }
-    if (path === "students/1/invite" && method === "POST")
-      return { link: "Sample invitation only" };
+    if (path === "students/1/invite" && method === "POST" && role === "student") {
+      academic.email = data.email;
+      academic.signedIn = false;
+      return { link: "https://example.test/invite#sample-invitation" };
+    }
     if (path === "staff-invitations" && method === "POST" && role === "sv_internship") {
       staff.email = data.email;
       return { link: "https://example.test/staff-invite#sample-invitation" };
@@ -59,21 +64,47 @@ function sampleWorkspace(role, staff) {
 }
 
 function sampleRequests() {
-  const profile = { name: "Sample staff", email: sampleEmail, password: samplePassword };
-  return {
-    profile,
-    student: sampleWorkspace("student", profile),
-    sv_internship: sampleWorkspace("sv_internship", profile),
-    staff: sampleWorkspace("staff", profile),
-    async account(path, method, data) {
-      if (method === "POST" && path === "accept-staff") {
-        profile.name = data.name;
-        profile.password = data.password;
+  const profiles = {
+    staff: { name: "Sample staff", email: sampleEmail, password: samplePassword },
+    academic: { name: "Sample academic supervisor", email: academicEmail, password: samplePassword, signedIn: false },
+  };
+  const previousDay = new Date(day() + "T00:00:00Z");
+  previousDay.setUTCDate(previousDay.getUTCDate() - 1);
+  const records = {
+    attendance: [{
+      attendance_id: 1, date: previousDay.toISOString().slice(0, 10), status: "Present",
+      check_in: "08:30", check_out: "17:30", time_source: "Server clock",
+    }],
+    activities: [{
+      activity_id: 1, date: day(), title: "Review book orders",
+      description: "Matched the order list against stock records.", hours_spent: 1,
+    }],
+  };
+  function account(profile, acceptPath) {
+    return async (path, method, data) => {
+      if (method === "POST" && path === acceptPath) {
+        if (data.name && data.password) {
+          profile.name = data.name;
+          profile.password = data.password;
+          profile.signedIn = false;
+        } else if (!profile.signedIn) throw Error("Sign in to the sample supervisor account before accepting.");
         return;
       }
-      if (method === "POST" && path === "login" && data.email.toLowerCase() === profile.email.toLowerCase() && data.password === profile.password) return;
+      if (method === "POST" && path === "login" && data.email.toLowerCase() === profile.email.toLowerCase() && data.password === profile.password) {
+        profile.signedIn = true;
+        return;
+      }
       throw Error("Use the sample invitation email and the password you chose.");
-    },
+    };
+  }
+  return {
+    profiles,
+    student: sampleWorkspace("student", profiles, records),
+    sv_internship: sampleWorkspace("sv_internship", profiles, records),
+    staff: sampleWorkspace("staff", profiles, records),
+    sv_academic: sampleWorkspace("sv_academic", profiles, records),
+    staffAccount: account(profiles.staff, "accept-staff"),
+    academicAccount: account(profiles.academic, "accept"),
   };
 }
 
@@ -82,10 +113,18 @@ const steps = [
   { tab: "attendance", title: "Record your attendance", text: "Choose an attendance status and clock in. The workspace shows your recorded time and lets you clock out." },
   { tab: "activities", title: "Save a daily activity", text: "Enter the date, task, description, and hours. You can attach photos to saved activities in your account." },
   { tab: "logbook", title: "Choose your export dates", text: "Select a date range for an editable Word logbook with your attendance, activities, and photos." },
-  { tab: "staff-invitations", role: "sv_internship", title: "Invite a staff member", text: "Open Invite staff, enter their email, create an invitation and copy the single-use link to share with them." },
-  { tab: "staff-accept", role: "staff", label: "Accept invitation", title: "Create the staff account", text: "Open the invitation, enter a name and password, then log in with the invited email." },
-  { tab: "staff-sops", role: "staff", label: "Staff SOP access", title: "Read company procedures", text: "Staff land in the SOP library. Search a procedure and open its attachments. The other workspace sections and editing controls are unavailable to staff." },
+  { tab: "staff-invitations", flow: "staff", role: "sv_internship", title: "Invite a staff member", text: "Open Invite staff, enter their email, create an invitation and copy the single-use link to share with them." },
+  { tab: "staff-accept", flow: "staff", role: "staff", account: "staff", label: "Accept invitation", title: "Create the staff account", text: "Open the invitation, enter a name and password, then log in with the invited email." },
+  { tab: "staff-sops", flow: "staff", role: "staff", label: "Staff SOP access", title: "Read company procedures", text: "Staff land in the SOP library. Search a procedure and open its attachments. The other workspace sections and editing controls are unavailable to staff." },
+  { tab: "invite", flow: "academic", role: "student", label: "Invite supervisor", title: "Invite your academic supervisor", text: "Open Academic supervisor, enter their email and create an invitation. Copy the link and send it directly to your supervisor, for example through WhatsApp." },
+  { tab: "academic-accept", flow: "academic", role: "sv_academic", account: "academic", workspaceTab: "attendance", label: "Accept invitation", title: "Accept the academic invitation", text: "New supervisors create an account and sign in. An existing supervisor can log in and accept the invitation using the account they already have." },
+  { tab: "academic-attendance", flow: "academic", role: "sv_academic", workspaceTab: "attendance", label: "Review attendance", title: "Review a student’s attendance", text: "Open Attendance and select the linked student to review their attendance status, clock-in and clock-out times." },
+  { tab: "academic-activities", flow: "academic", role: "sv_academic", workspaceTab: "activities", label: "Review activities", title: "Review a student’s daily activities", text: "Open Daily activities to read the student’s tasks, hours, descriptions and photos. Linked student records are read-only for academic supervisors." },
 ];
+const flows = [
+  ["internship", "Internship"], ["academic", "Academic supervision"], ["staff", "Staff onboarding"],
+];
+const tabFor = step => step.workspaceTab || (step.role === "staff" ? "sops" : step.tab);
 const travelTime = 850;
 const actionPause = 330;
 
@@ -105,14 +144,15 @@ export function WorkspaceWalkthrough() {
   const viewport = useRef(null);
   const run = useRef(0);
   const step = steps[index];
-  const staffFlow = Boolean(step.role);
+  const flow = step.flow || "internship";
   const role = step.role || "student";
-  const accepting = step.tab === "staff-accept";
+  const accepting = Boolean(step.account);
   const showingAccount = accepting && onboardingStage !== "workspace";
-  const workspaceTab = role === "staff" ? "sops" : step.tab;
+  const workspaceTab = tabFor(step);
+  const profile = accepting ? requests.profiles[step.account] : null;
   const windowTitle = showingAccount
-    ? onboardingStage === "invite" ? "Staff invitation" : "Staff login"
-    : { student: "Student workspace", sv_internship: "Internship supervisor workspace", staff: "Staff workspace" }[role];
+    ? `${step.account === "staff" ? "Staff" : "Academic supervisor"} ${onboardingStage === "invite" ? "invitation" : "login"}`
+    : { student: "Student workspace", sv_internship: "Internship supervisor workspace", staff: "Staff workspace", sv_academic: "Academic supervisor workspace" }[role];
 
   useEffect(() => () => { run.current += 1; }, []);
 
@@ -127,8 +167,8 @@ export function WorkspaceWalkthrough() {
     setIndex(next);
     setOnboardingStage("invite");
     viewport.current.scrollTop = 0;
-    if (!steps[next].role && role === "student")
-      viewport.current.querySelector(`[data-workspace-tab="${steps[next].tab}"]`)?.click();
+    if (!showingAccount && !steps[next].account && (steps[next].role || "student") === role)
+      viewport.current.querySelector(`[data-workspace-tab="${tabFor(steps[next])}"]`)?.click();
   }
 
   async function play() {
@@ -183,25 +223,33 @@ export function WorkspaceWalkthrough() {
         await pointAt('input[name="to"]', type(day()));
         await pointAt(".workspace form .button", click);
         await pointAt('.workspace form [role="status"]');
-      } else if (step.tab === "staff-invitations") {
-        await pointAt('input[name="email"]', type(sampleEmail));
+      } else if (step.tab === "staff-invitations" || step.tab === "invite") {
+        await pointAt('input[name="email"]', type(step.tab === "invite" ? academicEmail : sampleEmail));
         await pointAt(".workspace form .button", click);
         await pointAt(".workspace input[readonly]");
         await pointAt(() => [...viewport.current.querySelectorAll(".workspace button")]
           .find(button => button.textContent.trim() === "Copy link"), click);
       } else if (accepting) {
-        await pointAt('input[name="name"]', type("Sample staff"));
+        await pointAt('input[name="name"]', type(step.account === "academic" ? "Sample academic supervisor" : "Sample staff"));
         await pointAt('input[name="password"]', type(samplePassword));
         await pointAt(".workspace form .button", click);
-        await pointAt('input[name="email"]', type(requests.profile.email));
+        await pointAt('input[name="email"]', type(profile.email));
         await pointAt('input[name="password"]', type(samplePassword));
         await pointAt(".workspace form .button", click);
-        await pointAt('[data-workspace-tab="sops"]');
+        await pointAt(`[data-workspace-tab="${workspaceTab}"]`);
       } else if (step.tab === "staff-sops") {
         await pointAt('input[name="sop-search"]', type("Order processing"));
         await pointAt(".workspace article h3");
         await pointAt(".workspace article details:not([open]) summary", click);
         await pointAt(".workspace article details[open] a");
+      } else if (step.tab === "academic-attendance" || step.tab === "academic-activities") {
+        await pointAt(".workspace label select");
+        await pointAt(".workspace article h3");
+        if (step.tab === "academic-activities") {
+          await pointAt(() => [...viewport.current.querySelectorAll(".workspace article")]
+            .find(article => article.querySelector("h3")?.textContent === "Review book orders")?.querySelector("details:not([open]) summary"), click);
+          await pointAt(".workspace article details[open] a");
+        }
       }
     } finally {
       if (id === run.current) {
@@ -222,18 +270,20 @@ export function WorkspaceWalkthrough() {
         <div className="landing-demo">
           <div className="demo-guide">
             <div className="demo-flow" role="group" aria-label="Walkthrough audience">
-              <button type="button" className="glass" aria-pressed={!staffFlow} onClick={() => choose(0)}>Internship</button>
-              <button type="button" className="glass" aria-pressed={staffFlow} onClick={() => choose(steps.findIndex(item => item.role))}>Staff onboarding</button>
+              {flows.map(([key, label]) => (
+                <button key={key} type="button" className="glass" aria-pressed={flow === key}
+                  onClick={() => choose(steps.findIndex(item => (item.flow || "internship") === key))}>{label}</button>
+              ))}
             </div>
             <ol className="demo-steps" aria-label="Walkthrough steps">
-              {steps.map((item, i) => Boolean(item.role) === staffFlow && (
+              {steps.map((item, i) => (item.flow || "internship") === flow && (
                 <li key={item.tab}><button type="button" className="glass" aria-current={index === i ? "step" : undefined} onClick={() => choose(i)}>{item.label || workspaceSectionLabels[item.tab]}</button></li>
               ))}
             </ol>
             <div className="demo-instructions" aria-live="polite">
               <h3>{step.title}</h3>
               <p>{step.text}</p>
-              {accepting && <p>Try the sample email <strong>{requests.profile.email}</strong>.</p>}
+              {accepting && <p>Try the sample email <strong>{profile.email}</strong>{step.account === "academic" && <>. For an existing sample account, use <strong>{samplePassword}</strong></>}.</p>}
               <button type="button" className="button glass demo-play" onClick={playing ? stop : play}>
                 {playing ? "Stop demonstration" : "Play demonstration"}
               </button>
@@ -243,9 +293,11 @@ export function WorkspaceWalkthrough() {
             <div className="demo-window-bar"><span>{windowTitle}</span><span>Sample data</span></div>
             <div className="demo-live-viewport" ref={viewport} tabIndex={0} aria-label="Scrollable workspace preview">
               {showingAccount ? (
-                <Account key={onboardingStage} path={onboardingStage === "invite" ? "/staff-invite" : "/login"}
-                  request={requests.account} demo token="sample-invitation" navigate={url => {
-                    setOnboardingStage(url.startsWith("/login") ? "login" : "workspace");
+                <Account key={onboardingStage} path={onboardingStage === "invite" ? (step.account === "staff" ? "/staff-invite" : "/invite") : "/login"}
+                  request={step.account === "staff" ? requests.staffAccount : requests.academicAccount} demo token="sample-invitation"
+                  demoLoginDestination={onboardingStage === "existing-login" ? "/invite#sample-invitation" : `/workspace?view=${workspaceTab}`}
+                  navigate={url => {
+                    setOnboardingStage(url.startsWith("/invite") ? "invite" : url.startsWith("/login") ? (url.includes("existing=1") ? "existing-login" : "login") : "workspace");
                     viewport.current.scrollTop = 0;
                   }} />
               ) : (

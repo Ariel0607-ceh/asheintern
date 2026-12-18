@@ -486,6 +486,7 @@ export function createApp(db, store, { loadActivityPhoto = readActivityPhoto } =
   app.post("/api/students/:id/invite", async (req, res) => {
     const recipient = email.parse(req.body.email),
       token = randomBytes(32).toString("hex");
+    const link = new URL("/invite#" + token, req.get("Origin")).href;
     await transaction(async (c) => {
       const activeStudent = await c.query(
         "SELECT student_id FROM students JOIN users USING(user_id) WHERE student_id=$1 AND deactivated_at IS NULL FOR UPDATE",
@@ -501,7 +502,7 @@ export function createApp(db, store, { loadActivityPhoto = readActivityPhoto } =
         [req.student.student_id, recipient, digest(token)],
       );
     });
-    res.json({ link: process.env.APP_ORIGIN + "/invite#" + token });
+    res.json({ link });
   });
   app.get("/api/students/:id/logbook", async (req, res) => {
     if (req.user.role !== "student") fail(403);

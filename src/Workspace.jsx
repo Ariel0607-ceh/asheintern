@@ -237,7 +237,7 @@ export function Account({ path, ...options }) {
   return <LoginOrRegistration path={path} {...options} />;
 }
 
-function LoginOrRegistration({ path, request = api, demo = false, token = location.hash.slice(1), navigate = (url) => location.assign(url) }) {
+function LoginOrRegistration({ path, request = api, demo = false, token = location.hash.slice(1), navigate = (url) => location.assign(url), demoLoginDestination = "/workspace?view=sops" }) {
   const [message, setMessage] = useState("");
   const Container = demo ? "div" : "main";
   const Title = demo ? "h3" : "h1";
@@ -263,7 +263,7 @@ function LoginOrRegistration({ path, request = api, demo = false, token = locati
       await request("login", "POST", v);
 
       navigate(
-        demo ? "/workspace?view=sops" : sessionStorage.getItem("pendingInvite")
+        demo ? demoLoginDestination : sessionStorage.getItem("pendingInvite")
           ? "/invite#" + sessionStorage.getItem("pendingInvite")
           : new URLSearchParams(location.search).get("view") === "sops"
             ? "/workspace?view=sops"
@@ -331,18 +331,23 @@ function LoginOrRegistration({ path, request = api, demo = false, token = locati
             <a
               href="/login"
 
-              onClick={() => sessionStorage.setItem("pendingInvite", token)}
+              onClick={(event) => {
+                if (demo) {
+                  event.preventDefault();
+                  navigate("/login?existing=1");
+                } else sessionStorage.setItem("pendingInvite", token);
+              }}
             >
               Log in
             </a>{" "}
             <button
               onClick={async () => {
                 try {
-                  await api("accept", "POST", { token });
+                  await request("accept", "POST", { token });
 
-                  sessionStorage.removeItem("pendingInvite");
+                  if (!demo) sessionStorage.removeItem("pendingInvite");
 
-                  location.assign("/workspace");
+                  navigate("/workspace");
                 } catch (e) {
                   setMessage(e.message);
                 }
@@ -571,7 +576,7 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
       {!student && ["attendance", "activities"].includes(tab) && (
         <label>
           Student
-          <select value={sid} onChange={(e) => select(e.target.value)}>
+          <select aria-label="Student" value={sid} onChange={(e) => select(e.target.value)}>
             {students.map((s) => (
               <option key={s.student_id} value={s.student_id}>
                 {s.name}

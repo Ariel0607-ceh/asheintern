@@ -171,7 +171,7 @@
 .demo-guide :focus-visible, .landing-hero :focus-visible { outline-color: var(--gold); }
 .demo-flow {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: .25rem;
   padding: .25rem;
   border: 1px solid #ffffff30;
@@ -179,11 +179,12 @@
 }
 .demo-flow button {
   min-height: 44px;
-  padding: .4rem .5rem;
+  padding: .4rem .3rem;
   border-radius: .45rem;
   font-size: .88rem;
   font-weight: 650;
   color: #e1dcee;
+  overflow-wrap: anywhere;
 }
 .demo-flow button[aria-pressed="true"] { background: var(--gold); color: var(--marketing-ink); --fill: #ffe777; }
 .demo-steps { display: grid; gap: .35rem; margin: 0; padding: 0; list-style: none; }
