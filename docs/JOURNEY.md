@@ -291,3 +291,5 @@ On 18 December 2026, a temporary supervisor issued an invitation through the liv
 The privacy notice uses the same masthead, logo and navigation as the public landing page, with English content. Added spacing between the white and gold hero headline lines. Updated the attendance controls, recorded-time messages, manual entry labels and walkthrough to use Clock in and Clock out.
 
 At the account owner's explicit request, the three original account passwords were updated and verified in one database transaction. Their emails, names, roles and existing placement records were preserved. Outstanding sessions and recovery links were invalidated as part of the password changes. The ignored local credential reference was updated. UI and attendance tests use fictional records only.
+
+The production build and all nine automated tests passed. Browser checks on the local build and Vercel production passed at 320, 390, 768 and 1440 pixels. The shared privacy masthead, English-only content, responsive hero gap, and sample Clock in and Clock out actions were verified without signing in to the main accounts.
