@@ -319,3 +319,7 @@ Vercel reported a successful build on GitHub, but the previous production domain
 ### Custom production domain and SOP-first browser title
 
 On 18 December 2026, `www.asheintern.com` responded successfully over HTTPS and the HTTP address redirected to HTTPS. The deployed site served the internship supervisor walkthrough. Updated the browser title to “AsheIntern | SOP Library & Internships”.
+
+The pending real production supervisor checks passed using disposable accounts on the new domain. The supervisor created and edited an SOP, uploaded a private file, saved a video link, confirmed and cancelled deletion, and selected assigned students to review attendance, activity records and private photos. A registered student could open the SOP attachment, while signed-out access and unauthorized editing were denied. The temporary supervisor and students were disabled and their test records removed, with private test files queued for cleanup. The three main accounts were untouched.
+
+The new title and all six supervisor walkthrough steps passed live browser checks at 320, 390, 768 and 1440 pixels, including normal and reduced cursor motion. Public DNS published the intended root A and `www` CNAME records. The root domain returned a valid HTTPS 308 redirect to `www.asheintern.com` when checked directly against the assigned Vercel IP. The local resolver still cached the old IONOS IPv4 address during the check.
