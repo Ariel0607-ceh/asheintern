@@ -68,7 +68,7 @@ export function Files({ api, kind, id, editable, demo = false }) {
         type: file.type,
         size: file.size,
       });
-      if (grant.presignedUrl) {
+      if (!demo && grant.presignedUrl) {
         const response = await fetch(grant.presignedUrl, {
           method: "PUT",
           headers: {
@@ -78,7 +78,7 @@ export function Files({ api, kind, id, editable, demo = false }) {
           body: file,
         });
         if (!response.ok) throw Error("Upload failed. Please try again.");
-      } else {
+      } else if (!demo) {
         await put(grant.pathname, file, {
           access: "private",
           token: grant.token,

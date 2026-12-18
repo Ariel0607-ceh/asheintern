@@ -59,6 +59,9 @@
 .workspace textarea {min-height:6rem;resize:vertical}
 .workspace article:last-child {border-bottom:0}
 .workspace article > button + button {margin-inline-start:.4rem}
+.workspace .record-confirm {margin-top:.75rem;padding:.75rem;border:1px solid #b83342;border-radius:7px}
+.workspace .record-confirm button + button {margin-inline-start:.4rem}
+.workspace .record-confirm button:last-child {background:#a32938;color:white;border-color:#a32938}
 .workspace :is(button,summary) {touch-action:manipulation}
 .workspace :is(button,summary):focus-visible {outline:2px solid var(--navy);outline-offset:3px}
 .workspace .clock-panel :focus-visible {outline:2px solid var(--gold);outline-offset:3px}

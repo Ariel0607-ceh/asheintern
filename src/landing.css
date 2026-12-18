@@ -171,7 +171,7 @@
 .demo-guide :focus-visible, .landing-hero :focus-visible { outline-color: var(--gold); }
 .demo-flow {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: .25rem;
   padding: .25rem;
   border: 1px solid #ffffff30;
@@ -208,6 +208,7 @@
 .demo-instructions p { max-width: 39ch; margin-top: .45rem; color: #d5d0e7; line-height: 1.55; }
 .demo-workspace {
   min-width: 0;
+  align-self: start;
   border-radius: .9rem;
   background: #fff;
   overflow: hidden;

@@ -408,7 +408,8 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
     [message, report] = useState(""),
     [refresh, reload] = useState(0),
     [search, filter] = useState(""),
-    [link, setLink] = useState("");
+    [link, setLink] = useState(""),
+    [pendingDelete, setPendingDelete] = useState(null);
 
   useEffect(() => {
     (async () => {
@@ -447,6 +448,7 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
     setListState(sid || ["sops", "users"].includes(tab) ? "loading" : "ready");
 
     setEdit(null);
+    setPendingDelete(null);
 
     report("");
 
@@ -699,7 +701,7 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
 
                   id={r[ids[tab]]}
 
-                  editable={canEdit && !demo}
+                  editable={canEdit && (!demo || (owner && tab === "sops"))}
                   demo={demo}
                 />
               )}
@@ -709,13 +711,23 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
                   <button onClick={() => setEdit(r)}>Edit</button>
 
                   <button
-                    onClick={() =>
-                      confirm("Delete this record?") &&
-                      change(() => request(url + "/" + r[ids[tab]], "DELETE", {}))
-                    }
+                    onClick={() => {
+                      if (tab === "sops") setPendingDelete(r.sop_id);
+                      else if (confirm("Delete this record?")) change(() => request(url + "/" + r[ids[tab]], "DELETE", {}));
+                    }}
                   >
                     Delete
                   </button>
+                  {tab === "sops" && pendingDelete === r.sop_id && (
+                    <div className="record-confirm" role="group" aria-label="Confirm SOP deletion">
+                      <p>Delete this SOP and its attachments?</p>
+                      <button autoFocus onClick={() => setPendingDelete(null)}>Cancel</button>
+                      <button onClick={() => {
+                        setPendingDelete(null);
+                        change(() => request(url + "/" + r.sop_id, "DELETE", {}));
+                      }}>Delete SOP</button>
+                    </div>
+                  )}
                 </>
               )}
 

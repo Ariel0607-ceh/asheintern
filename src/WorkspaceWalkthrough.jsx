@@ -8,14 +8,17 @@ const day = () => new Intl.DateTimeFormat("en-CA", {
 const sampleEmail = "staff@example.test";
 const academicEmail = "academic@example.test";
 const samplePassword = "Sample-pass";
+const createTitle = "Packing checklist";
+const deleteTitle = "Retired sample procedure";
+const sampleSops = [
+  { sop_id: 1, title: "Order processing", category: "Book orders", content: "Check the title and quantity against the purchase order before confirming stock." },
+  { sop_id: 2, title: "Receiving stock", category: "Warehouse", content: "Check the delivery against the packing list and record any differences." },
+  { sop_id: 3, title: deleteTitle, category: "Training", content: "An outdated sample procedure that can be safely removed in the walkthrough." },
+];
 
 function sampleWorkspace(role, profiles, records) {
   const { staff, academic } = profiles;
-  const { attendance, activities } = records;
-  const sops = [
-    { sop_id: 1, title: "Order processing", category: "Book orders", content: "Check the title and quantity against the purchase order before confirming stock." },
-    { sop_id: 2, title: "Receiving stock", category: "Warehouse", content: "Check the delivery against the packing list and record any differences." },
-  ];
+  const { attendance, activities, sops, attachments } = records;
   return async (path, method = "GET", data) => {
     if (role === "staff" && (method !== "GET" || !/^(me|sops|files\/sops\/\d+)$/.test(path)))
       throw Error("Staff accounts can only read company procedures.");
@@ -28,15 +31,50 @@ function sampleWorkspace(role, profiles, records) {
         role,
       };
       if (path === "students") return [{ student_id: 1, name: "Sample student" }];
-      if (path === "sops") return sops;
+      if (path === "sops") return sops.slice().sort((a, b) => a.title.localeCompare(b.title));
       if (path === "students/1/attendance") return attendance.slice();
       if (path === "students/1/activities") return activities.slice();
-      if (path === "files/sops/1" && role === "staff") return [{ attachment_id: 1, filename: "Order checklist.pdf" }];
-      if (path === "files/activities/1" && role === "sv_academic") return [{ attachment_id: 2, filename: "Book order review.webp" }];
-      if (path.startsWith("files/")) return [];
+      if (path.startsWith("files/")) return (attachments.get(path) || []).filter(file => file.ready);
       if (path === "users" && role === "sv_internship") return [
         { user_id: 3, name: staff.name, email: staff.email, role: "staff" },
       ];
+    }
+    if (role === "sv_internship") {
+      if (path === "sops" && method === "POST") {
+        sops.push({ ...data, sop_id: records.nextSopId++ });
+        return;
+      }
+      const sopId = path.match(/^sops\/(\d+)$/)?.[1];
+      if (sopId) {
+        const index = sops.findIndex(sop => sop.sop_id === Number(sopId));
+        if (index < 0) throw Error("Sample SOP could not be found.");
+        if (method === "PUT") sops[index] = { ...sops[index], ...data };
+        else if (method === "DELETE") {
+          sops.splice(index, 1);
+          attachments.delete(`files/sops/${sopId}`);
+        }
+        return;
+      }
+      const fileAction = path.match(/^(files\/sops\/\d+)\/(grant|link|(\d+)\/finish)$/);
+      if (fileAction && method === "POST") {
+        const [, parent, action, attachmentId] = fileAction;
+        const list = attachments.get(parent) || [];
+        if (action === "grant") {
+          const file = { attachment_id: records.nextAttachmentId++, filename: data.filename, ready: false };
+          list.push(file);
+          attachments.set(parent, list);
+          return { attachment_id: file.attachment_id };
+        }
+        if (action === "link") {
+          list.push({ attachment_id: records.nextAttachmentId++, filename: "Video link", video_url: data.url, ready: true });
+          attachments.set(parent, list);
+        } else {
+          const file = list.find(item => item.attachment_id === Number(attachmentId));
+          if (!file) throw Error("Sample attachment could not be found.");
+          file.ready = true;
+        }
+        return;
+      }
     }
     if (path === "students/1/clock" && method === "POST") {
       const current = attendance.find(row => row.date === day());
@@ -71,6 +109,13 @@ function sampleRequests() {
   const previousDay = new Date(day() + "T00:00:00Z");
   previousDay.setUTCDate(previousDay.getUTCDate() - 1);
   const records = {
+    sops: sampleSops.map(sop => ({ ...sop })),
+    nextSopId: 4,
+    nextAttachmentId: 3,
+    attachments: new Map([
+      ["files/sops/1", [{ attachment_id: 1, filename: "Order checklist.pdf", ready: true }]],
+      ["files/activities/1", [{ attachment_id: 2, filename: "Book order review.webp", ready: true }]],
+    ]),
     attendance: [{
       attendance_id: 1, date: previousDay.toISOString().slice(0, 10), status: "Present",
       check_in: "08:30", check_out: "17:30", time_source: "Server clock",
@@ -105,6 +150,19 @@ function sampleRequests() {
     sv_academic: sampleWorkspace("sv_academic", profiles, records),
     staffAccount: account(profiles.staff, "accept-staff"),
     academicAccount: account(profiles.academic, "accept"),
+    resetExample(tab) {
+      if (tab === "owner-create") {
+        const index = records.sops.findIndex(sop => sop.title === createTitle);
+        if (index < 0) return false;
+        const [removed] = records.sops.splice(index, 1);
+        records.attachments.delete(`files/sops/${removed.sop_id}`);
+        return true;
+      }
+      const title = { "owner-delete": deleteTitle, "owner-edit": "Receiving stock", "owner-files": "Order processing" }[tab];
+      if (!title || records.sops.some(sop => sop.title === title)) return false;
+      records.sops.push({ ...sampleSops.find(sop => sop.title === title), sop_id: records.nextSopId++ });
+      return true;
+    },
   };
 }
 
@@ -120,9 +178,15 @@ const steps = [
   { tab: "academic-accept", flow: "academic", role: "sv_academic", account: "academic", workspaceTab: "attendance", label: "Accept invitation", title: "Accept the academic invitation", text: "New supervisors create an account and sign in. An existing supervisor can log in and accept the invitation using the account they already have." },
   { tab: "academic-attendance", flow: "academic", role: "sv_academic", workspaceTab: "attendance", label: "Review attendance", title: "Review a student’s attendance", text: "Open Attendance and select the linked student to review their attendance status, clock-in and clock-out times." },
   { tab: "academic-activities", flow: "academic", role: "sv_academic", workspaceTab: "activities", label: "Review activities", title: "Review a student’s daily activities", text: "Open Daily activities to read the student’s tasks, hours, descriptions and photos. Linked student records are read-only for academic supervisors." },
+  { tab: "owner-create", flow: "supervisor", role: "sv_internship", workspaceTab: "sops", label: "Create SOP", title: "Create a company procedure", text: "Open SOP library, enter the title, category and procedure, then save the new SOP." },
+  { tab: "owner-edit", flow: "supervisor", role: "sv_internship", workspaceTab: "sops", label: "Edit SOP", title: "Keep procedures up to date", text: "Find a procedure, choose Edit, update the instructions and save the changes." },
+  { tab: "owner-files", flow: "supervisor", role: "sv_internship", workspaceTab: "sops", label: "Add attachments", title: "Attach reference materials", text: "Expand Attachments, choose a file and upload it. You can also save a video link alongside the procedure." },
+  { tab: "owner-delete", flow: "supervisor", role: "sv_internship", workspaceTab: "sops", label: "Delete SOP", title: "Remove an outdated procedure", text: "Find the procedure, choose Delete and confirm. Deleting an SOP also removes its saved attachments." },
+  { tab: "owner-attendance", flow: "supervisor", role: "sv_internship", workspaceTab: "attendance", label: "Review attendance", title: "Review intern attendance", text: "Open Attendance and select an assigned student to review their status and recorded clock-in and clock-out times." },
+  { tab: "owner-activities", flow: "supervisor", role: "sv_internship", workspaceTab: "activities", label: "Review activities", title: "Review intern activities", text: "Open Daily activities and select an assigned student to review tasks, hours, descriptions and photos." },
 ];
 const flows = [
-  ["internship", "Internship"], ["academic", "Academic supervision"], ["staff", "Staff onboarding"],
+  ["internship", "Internship"], ["supervisor", "Internship supervisor"], ["academic", "Academic supervision"], ["staff", "Staff onboarding"],
 ];
 const tabFor = step => step.workspaceTab || (step.role === "staff" ? "sops" : step.tab);
 const travelTime = 850;
@@ -134,10 +198,33 @@ function setInput(input, value) {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
+function selectExampleFile(input) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 320;
+  canvas.height = 180;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#100d39";
+  ctx.font = "bold 18px Arial";
+  ctx.fillText("SOP packing checklist", 16, 30);
+  ctx.font = "14px Arial";
+  ["Check order quantity", "Verify book condition", "Record packed items"].forEach((line, index) => {
+    ctx.strokeRect(16, 50 + index * 35, 14, 14);
+    ctx.fillText(line, 40, 62 + index * 35);
+  });
+  const bytes = Uint8Array.from(atob(canvas.toDataURL("image/png").split(",")[1]), char => char.charCodeAt(0));
+  const files = new DataTransfer();
+  files.items.add(new File([bytes], "SOP-checklist.png", { type: "image/png" }));
+  input.files = files.files;
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
 export function WorkspaceWalkthrough() {
   const [requests] = useState(sampleRequests);
   const [index, setIndex] = useState(0);
   const [onboardingStage, setOnboardingStage] = useState("invite");
+  const [previewRevision, revisePreview] = useState(0);
   const [cursor, setCursor] = useState(null);
   const [playing, setPlaying] = useState(false);
   const frame = useRef(null);
@@ -181,7 +268,7 @@ export function WorkspaceWalkthrough() {
     setCursor(reduced ? null : { x: 20, y: 20, click: false });
     const pointAt = async (find, action) => {
       let element;
-      for (let tries = 0; tries < 15 && id === run.current; tries += 1) {
+      for (let tries = 0; tries < 45 && id === run.current; tries += 1) {
         element = typeof find === "function" ? find() : viewport.current.querySelector(find);
         if (element) break;
         await advance(55);
@@ -203,7 +290,17 @@ export function WorkspaceWalkthrough() {
     };
     const click = (element) => element.click();
     const type = (value) => (element) => setInput(element, value);
+    const article = title => [...viewport.current.querySelectorAll(".workspace article")]
+      .find(element => element.querySelector("h3")?.textContent === title);
+    const articleButton = (title, label) => [...(article(title)?.querySelectorAll("button") || [])]
+      .find(button => button.textContent.trim() === label);
+    const search = title => pointAt('input[name="sop-search"]', type(title));
+    const saveRecord = () => pointAt(".workspace > .paper > form .button", click);
     try {
+      if (requests.resetExample(step.tab)) {
+        revisePreview(revision => revision + 1);
+        await advance(100);
+      }
       if (!accepting) await pointAt(`[data-workspace-tab="${workspaceTab}"]`, click);
       if (step.tab === "sops") {
         await pointAt('input[name="sop-search"]', type("Order processing"));
@@ -242,14 +339,42 @@ export function WorkspaceWalkthrough() {
         await pointAt(".workspace article h3");
         await pointAt(".workspace article details:not([open]) summary", click);
         await pointAt(".workspace article details[open] a");
-      } else if (step.tab === "academic-attendance" || step.tab === "academic-activities") {
+      } else if (["academic-attendance", "academic-activities", "owner-attendance", "owner-activities"].includes(step.tab)) {
         await pointAt(".workspace label select");
         await pointAt(".workspace article h3");
-        if (step.tab === "academic-activities") {
-          await pointAt(() => [...viewport.current.querySelectorAll(".workspace article")]
-            .find(article => article.querySelector("h3")?.textContent === "Review book orders")?.querySelector("details:not([open]) summary"), click);
-          await pointAt(".workspace article details[open] a");
+        if (workspaceTab === "activities") {
+          await pointAt(() => article("Review book orders")?.querySelector("details:not([open]) summary"), click);
+          await pointAt(() => article("Review book orders")?.querySelector("details[open] a"));
         }
+      } else if (step.tab === "owner-create") {
+        await search("");
+        for (const [name, value] of [["title", createTitle], ["category", "Warehouse"], ["content", "Check the order quantity and book condition before packing."]])
+          await pointAt(`[name="${name}"]`, type(value));
+        await saveRecord();
+        await search(createTitle);
+        await pointAt(() => article(createTitle)?.querySelector("h3"));
+      } else if (step.tab === "owner-edit") {
+        await search("Receiving stock");
+        await pointAt(() => articleButton("Receiving stock", "Edit"), click);
+        await pointAt('textarea[name="content"]', type("Check the delivery against the packing list, photograph any damage and report differences to the supervisor."));
+        await saveRecord();
+        await pointAt(() => article("Receiving stock")?.querySelector("p"));
+      } else if (step.tab === "owner-files") {
+        await search("Order processing");
+        const target = () => article("Order processing");
+        if (!target()?.querySelector("details[open]"))
+          await pointAt(() => target()?.querySelector("summary"), click);
+        await pointAt(() => target()?.querySelector('input[type="file"]'), selectExampleFile);
+        await pointAt(() => articleButton("Order processing", "Upload file"), click);
+        await pointAt(() => [...(target()?.querySelectorAll("details a") || [])].find(element => element.textContent === "SOP-checklist.webp"));
+        await pointAt(() => target()?.querySelector('input[name="url"]'), type("https://example.test/sop-video"));
+        await pointAt(() => articleButton("Order processing", "Save video link"), click);
+        await pointAt(() => [...(target()?.querySelectorAll("details a") || [])].find(element => element.textContent === "Video link"));
+      } else if (step.tab === "owner-delete") {
+        await search(deleteTitle);
+        await pointAt(() => articleButton(deleteTitle, "Delete"), click);
+        await pointAt(() => articleButton(deleteTitle, "Delete SOP"), click);
+        await pointAt('.workspace .paper [role="status"]');
       }
     } finally {
       if (id === run.current) {
@@ -301,7 +426,7 @@ export function WorkspaceWalkthrough() {
                     viewport.current.scrollTop = 0;
                   }} />
               ) : (
-                <Workspace key={role} request={requests[role]} demo initialTab={workspaceTab} />
+                <Workspace key={`${role}-${previewRevision}`} request={requests[role]} demo initialTab={workspaceTab} />
               )}
             </div>
             {cursor && <div className="walkthrough-pointer" aria-hidden="true" data-moving={Boolean(cursor.moving)}
