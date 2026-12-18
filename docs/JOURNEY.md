@@ -315,3 +315,7 @@ Added a dedicated Internship supervisor choice to demonstrate creating, editing 
 The production build and all nine automated tests passed. Local browser checks passed at 320, 390, 768 and 1440 pixels, with normal and reduced motion. The real app running locally was also tested through disposable supervisor and student accounts. SOP creation, editing, video links, cancellation and confirmed deletion, student selection, read-only attendance and activity review, and signed-out access denial passed. Test accounts were disabled and their records removed. The three main accounts were untouched.
 
 Vercel reported a successful build on GitHub, but the previous production domain returned `DEPLOYMENT_NOT_FOUND`. The local private Blob credential was unavailable, so the live walkthrough and private attachment upload/download verification remain pending. The project owner is configuring the newly purchased `asheintern.com` domain with `www.asheintern.com` as the production address.
+
+### Custom production domain and SOP-first browser title
+
+On 18 December 2026, `www.asheintern.com` responded successfully over HTTPS and the HTTP address redirected to HTTPS. The deployed site served the internship supervisor walkthrough. Updated the browser title to “AsheIntern | SOP Library & Internships”.
