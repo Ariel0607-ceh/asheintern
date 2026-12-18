@@ -8,6 +8,8 @@ The public landing page leads with the SOP library and uses a midnight hero with
 
 When updating a workspace section shown in the public walkthrough, keep the demo on the shared workspace component and shared section labels. Update its fictional data, instructions and cursor targets for any changed workflow, then run that demonstration at phone and desktop widths.
 
+SOP attachments preview authenticated WebP images and MP4/WebM videos inside the expanded attachment section, with responsive media sizing and a download link. YouTube reference links offer a click-to-load embedded player; other references remain links. The sample walkthrough uses local fictional previews and an embedded-player placeholder without sending third-party requests.
+
 See [the interactive student screen](docs/design/shift-responsive.html) and [the original direction comparison](docs/design/style-explorer.html). Both use fictional records. The interactive preview focuses on attendance and activity controls. Sample edits last until the page reloads.
 
 ### Today composition and feedback

@@ -6,12 +6,22 @@ import { head, get, del, issueSignedToken, presignUrl } from "@vercel/blob";
 import { generateClientTokenFromReadWriteToken } from "@vercel/blob/client";
 import { z } from "zod";
 import { recordAccess } from "./access.js";
-import { ATTACHMENT_LIMITS, MAX_IMAGE_INPUT } from "../shared/attachment-limits.js";
+import { ATTACHMENT_LIMITS, MAX_IMAGE_INPUT, INLINE_MEDIA_TYPES } from "../shared/attachment-limits.js";
 
 const max = ATTACHMENT_LIMITS;
 const reject = (status) => {
   throw Object.assign(new Error(), { status });
 };
+
+function byteRange(value, size) {
+  const match = /^bytes=(\d*)-(\d*)$/.exec(value);
+  if (!match || (!match[1] && !match[2]) || !Number.isSafeInteger(size) || size < 1) return null;
+  const suffix = !match[1];
+  const start = suffix ? Math.max(0, size - Number(match[2])) : Number(match[1]);
+  const end = suffix || !match[2] ? size - 1 : Math.min(Number(match[2]), size - 1);
+  if ((suffix && Number(match[2]) < 1) || !Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start >= size || end < start) return null;
+  return { start, end };
+}
 export async function readActivityPhoto(pathname) {
   const blob = await get(pathname, {
     access: "private",
@@ -45,7 +55,7 @@ export async function drainDeletes(db, remove = del) {
     await db.query("DELETE FROM blob_deletions WHERE pathname=$1", [pathname]);
   }
 }
-export function blobRoutes(db) {
+export function blobRoutes(db, { loadAttachment = get } = {}) {
   const router = express.Router();
   router.use("/:kind/:id", async (req, res, next) => {
     const id = z.coerce.number().positive().int().parse(req.params.id);
@@ -77,7 +87,7 @@ export function blobRoutes(db) {
     res.json(
       (
         await db.query(
-          `SELECT attachment_id,filename,video_url FROM attachments WHERE ${req.parent}=$1 AND ready`,
+          `SELECT attachment_id,filename,video_url,media_type FROM attachments WHERE ${req.parent}=$1 AND ready`,
           [req.parentId],
         )
       ).rows,
@@ -188,10 +198,40 @@ export function blobRoutes(db) {
       )
     ).rows[0];
     if (!row?.pathname) reject(404);
-    const blob = await get(row.pathname, { access: "private" });
+    const inline = req.query.preview === "1" && req.parent === "sop_id" && INLINE_MEDIA_TYPES.has(row.media_type);
+    const video = inline && row.media_type.startsWith("video/");
+    let size = Number(row.size_bytes);
+    if (video && (!Number.isSafeInteger(size) || size < 1)) size = (await head(row.pathname)).size;
+    let range;
+    if (video) {
+      res.set("Accept-Ranges", "bytes");
+      if (req.method === "GET" && req.headers.range) {
+        range = byteRange(req.headers.range, size);
+        if (!range) return res.set("Content-Range", `bytes */${size}`).sendStatus(416);
+      }
+    }
+
+    if (req.method === "HEAD" && inline && Number.isSafeInteger(size) && size > 0) {
+      res.set("Content-Disposition", "inline").type(row.media_type).set("Content-Length", String(size));
+      return res.end();
+    }
+    const blob = await loadAttachment(row.pathname, {
+      access: "private",
+      ...(range ? { headers: { Range: `bytes=${range.start}-${range.end}` } } : {}),
+    });
     if (!blob?.stream) reject(404);
-    res.attachment(row.filename);
+    if (inline) res.set("Content-Disposition", "inline");
+    else res.attachment(row.filename);
     res.type(row.media_type);
+    const contentRange = blob.headers.get("content-range");
+    if (range && contentRange) {
+      res.status(206).set("Content-Range", contentRange);
+    } else if (range) {
+      // A provider returning the entire object must be served as a full 200 response.
+      res.removeHeader("Accept-Ranges");
+    }
+    const contentLength = blob.headers.get("content-length");
+    if (inline && contentLength) res.set("Content-Length", contentLength);
     await pipeline(Readable.fromWeb(blob.stream), res);
   });
   return router;

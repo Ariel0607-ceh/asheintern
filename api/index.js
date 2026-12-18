@@ -14,7 +14,7 @@ import { recordAccess } from "../server/access.js";
 import { blobRoutes, drainDeletes, readActivityPhoto } from "../server/files.js";
 import { exportLogbook } from "../server/logbook.js";
 
-export function createApp(db, store, { loadActivityPhoto = readActivityPhoto } = {}) {
+export function createApp(db, store, { loadActivityPhoto = readActivityPhoto, loadAttachment } = {}) {
   const passport = new Passport();
   const app = express();
   const appOrigin = process.env.APP_ORIGIN?.trim().replace(/\/$/, "");
@@ -557,7 +557,7 @@ export function createApp(db, store, { loadActivityPhoto = readActivityPhoto } =
   app.get("/api/sops", async (req, res) =>
     res.json((await db.query("SELECT * FROM sop ORDER BY title")).rows),
   );
-  app.use("/api/files", blobRoutes(db));
+  app.use("/api/files", blobRoutes(db, { loadAttachment }));
   app.use(["/api/sops", "/api/users"], (req, res, next) =>
     req.user.role === "sv_internship" ? next() : res.sendStatus(403),
   );

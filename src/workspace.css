@@ -114,6 +114,13 @@
 .sop-content h4 { font-size: 1.12rem; font-weight: 700; margin-block: .8rem .4rem; }
 .sop-content blockquote { border-inline-start: 3px solid var(--gold); padding-inline-start: .75rem; }
 .sop-content pre { overflow-x: auto; max-width: 100%; }
+.sop-attachment { margin-block: .65rem 1rem; }
+.sop-media { width: min(100%, 46rem); margin-block: .5rem .9rem; }
+.sop-media img, .sop-media video { display: block; width: 100%; max-height: 28rem; object-fit: contain; border-radius: .6rem; background: #edf0f5; }
+.sop-media video { background: #100d39; }
+.sop-media iframe, .sample-player { display: block; width: 100%; aspect-ratio: 16 / 9; min-height: 200px; border: 0; border-radius: .6rem; background: #100d39; color: white; }
+.sample-player { display: grid; place-items: center; text-align: center; padding: 1rem; }
+.workspace .youtube-play { width: 100%; min-height: 44px; background: var(--navy); color: white; --fill: #292260; border-color: var(--navy); }
 .workspace select option {
   color: var(--navy);
   background: white;

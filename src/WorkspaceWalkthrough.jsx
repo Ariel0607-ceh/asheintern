@@ -8,6 +8,7 @@ const day = () => new Intl.DateTimeFormat("en-CA", {
 const sampleEmail = "staff@example.test";
 const academicEmail = "academic@example.test";
 const samplePassword = "Sample-pass";
+const sampleVideo = "https://www.youtube.com/watch?v=M7lc1UVf-VE";
 const createTitle = "Packing checklist";
 const deleteTitle = "Retired sample procedure";
 const sampleSops = [
@@ -15,6 +16,10 @@ const sampleSops = [
   { sop_id: 2, title: "Receiving stock", category: "Warehouse", content: "Check the delivery against the packing list and record any differences." },
   { sop_id: 3, title: deleteTitle, category: "Training", content: "An outdated sample procedure that can be safely removed in the walkthrough." },
 ];
+
+function releasePreviews(files = []) {
+  for (const file of files) if (file.preview_url?.startsWith("blob:")) URL.revokeObjectURL(file.preview_url);
+}
 
 function sampleWorkspace(role, profiles, records) {
   const { staff, academic } = profiles;
@@ -51,6 +56,7 @@ function sampleWorkspace(role, profiles, records) {
         if (method === "PUT") sops[index] = { ...sops[index], ...data };
         else if (method === "DELETE") {
           sops.splice(index, 1);
+          releasePreviews(attachments.get(`files/sops/${sopId}`));
           attachments.delete(`files/sops/${sopId}`);
         }
         return;
@@ -60,13 +66,13 @@ function sampleWorkspace(role, profiles, records) {
         const [, parent, action, attachmentId] = fileAction;
         const list = attachments.get(parent) || [];
         if (action === "grant") {
-          const file = { attachment_id: records.nextAttachmentId++, filename: data.filename, ready: false };
+          const file = { attachment_id: records.nextAttachmentId++, filename: data.filename, media_type: data.type, preview_url: data.preview_url, ready: false };
           list.push(file);
           attachments.set(parent, list);
           return { attachment_id: file.attachment_id };
         }
         if (action === "link") {
-          list.push({ attachment_id: records.nextAttachmentId++, filename: data.label || "Video link", video_url: data.url, ready: true });
+          list.push({ attachment_id: records.nextAttachmentId++, filename: data.label || "Video link", video_url: data.url, media_type: "text/uri-list", ready: true });
           attachments.set(parent, list);
         } else {
           const file = list.find(item => item.attachment_id === Number(attachmentId));
@@ -111,9 +117,13 @@ function sampleRequests() {
   const records = {
     sops: sampleSops.map(sop => ({ ...sop })),
     nextSopId: 4,
-    nextAttachmentId: 3,
+    nextAttachmentId: 5,
     attachments: new Map([
-      ["files/sops/1", [{ attachment_id: 1, filename: "Order checklist.pdf", ready: true }]],
+      ["files/sops/1", [
+        { attachment_id: 1, filename: "Order checklist.pdf", media_type: "application/pdf", ready: true },
+        { attachment_id: 3, filename: "Sample checklist.webp", media_type: "image/webp", preview_url: exampleChecklist("image/webp"), ready: true },
+        { attachment_id: 4, filename: "Sample YouTube tutorial", media_type: "text/uri-list", video_url: sampleVideo, ready: true },
+      ]],
       ["files/activities/1", [{ attachment_id: 2, filename: "Book order review.webp", ready: true }]],
     ]),
     attendance: [{
@@ -150,15 +160,28 @@ function sampleRequests() {
     sv_academic: sampleWorkspace("sv_academic", profiles, records),
     staffAccount: account(profiles.staff, "accept-staff"),
     academicAccount: account(profiles.academic, "accept"),
+    dispose() { for (const files of records.attachments.values()) releasePreviews(files); },
     resetExample(tab) {
       if (tab === "owner-create") {
         const index = records.sops.findIndex(sop => sop.title === createTitle);
         if (index < 0) return false;
         const [removed] = records.sops.splice(index, 1);
+        releasePreviews(records.attachments.get(`files/sops/${removed.sop_id}`));
         records.attachments.delete(`files/sops/${removed.sop_id}`);
         return true;
       }
       const title = { "owner-delete": deleteTitle, "owner-edit": "Receiving stock", "owner-files": "Order processing" }[tab];
+      if (tab === "owner-files") {
+        const sop = records.sops.find(sop => sop.title === title);
+        const path = `files/sops/${sop?.sop_id}`;
+        const files = records.attachments.get(path) || [];
+        const generated = file => file.filename === "SOP-checklist.webp" || (file.filename === "Video link" && file.video_url === sampleVideo);
+        if (files.some(generated)) {
+          releasePreviews(files.filter(generated));
+          records.attachments.set(path, files.filter(file => !generated(file)));
+          return true;
+        }
+      }
       if (!title || records.sops.some(sop => sop.title === title)) return false;
       records.sops.push({ ...sampleSops.find(sop => sop.title === title), sop_id: records.nextSopId++ });
       return true;
@@ -173,14 +196,14 @@ const steps = [
   { tab: "logbook", title: "Choose your export dates", text: "Select a date range for an editable Word logbook with your attendance, activities, and photos." },
   { tab: "staff-invitations", flow: "staff", role: "sv_internship", title: "Invite a staff member", text: "Open Invite staff, enter their email, create an invitation and copy the single-use link to share with them." },
   { tab: "staff-accept", flow: "staff", role: "staff", account: "staff", label: "Accept invitation", title: "Create the staff account", text: "Open the invitation, enter a name and password, then log in with the invited email." },
-  { tab: "staff-sops", flow: "staff", role: "staff", label: "Staff SOP access", title: "Read company procedures", text: "Staff land in the SOP library. Search a procedure and open its attachments. The other workspace sections and editing controls are unavailable to staff." },
+  { tab: "staff-sops", flow: "staff", role: "staff", label: "Staff SOP access", title: "Read company procedures", text: "Staff land in the SOP library. Search a procedure, expand its attachments to preview images or watch videos directly. The other workspace sections and editing controls are unavailable to staff." },
   { tab: "invite", flow: "academic", role: "student", label: "Invite supervisor", title: "Invite your academic supervisor", text: "Open Academic supervisor, enter their email and create an invitation. Copy the link and send it directly to your supervisor, for example through WhatsApp." },
   { tab: "academic-accept", flow: "academic", role: "sv_academic", account: "academic", workspaceTab: "attendance", label: "Accept invitation", title: "Accept the academic invitation", text: "New supervisors create an account and sign in. An existing supervisor can log in and accept the invitation using the account they already have." },
   { tab: "academic-attendance", flow: "academic", role: "sv_academic", workspaceTab: "attendance", label: "Review attendance", title: "Review a student’s attendance", text: "Open Attendance and select the linked student to review their attendance status, clock-in and clock-out times." },
   { tab: "academic-activities", flow: "academic", role: "sv_academic", workspaceTab: "activities", label: "Review activities", title: "Review a student’s daily activities", text: "Open Daily activities to read the student’s tasks, hours, descriptions and photos. Linked student records are read-only for academic supervisors." },
   { tab: "owner-create", flow: "supervisor", role: "sv_internship", workspaceTab: "sops", label: "Create SOP", title: "Create a company procedure", text: "Open SOP library, enter the title, category and procedure, format the instructions and preview them before saving." },
   { tab: "owner-edit", flow: "supervisor", role: "sv_internship", workspaceTab: "sops", label: "Edit SOP", title: "Keep procedures up to date", text: "Find a procedure, choose Edit, update the instructions and save the changes." },
-  { tab: "owner-files", flow: "supervisor", role: "sv_internship", workspaceTab: "sops", label: "Add attachments", title: "Attach reference materials", text: "Expand Attachments, choose a file and upload it. You can also save a video link alongside the procedure." },
+  { tab: "owner-files", flow: "supervisor", role: "sv_internship", workspaceTab: "sops", label: "Add attachments", title: "Attach reference materials", text: "Expand Attachments, upload an image or video and preview it. Save a YouTube link to watch it on the same SOP screen." },
   { tab: "owner-delete", flow: "supervisor", role: "sv_internship", workspaceTab: "sops", label: "Delete SOP", title: "Remove an outdated procedure", text: "Find the procedure, choose Delete and confirm. Deleting an SOP also removes its saved attachments." },
   { tab: "owner-attendance", flow: "supervisor", role: "sv_internship", workspaceTab: "attendance", label: "Review attendance", title: "Review intern attendance", text: "Open Attendance and select an assigned student to review their status and recorded clock-in and clock-out times." },
   { tab: "owner-activities", flow: "supervisor", role: "sv_internship", workspaceTab: "activities", label: "Review activities", title: "Review intern activities", text: "Open Daily activities and select an assigned student to review tasks, hours, descriptions and photos." },
@@ -198,7 +221,7 @@ function setInput(input, value) {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-function selectExampleFile(input) {
+function exampleChecklist(type = "image/png") {
   const canvas = document.createElement("canvas");
   canvas.width = 320;
   canvas.height = 180;
@@ -213,7 +236,11 @@ function selectExampleFile(input) {
     ctx.strokeRect(16, 50 + index * 35, 14, 14);
     ctx.fillText(line, 40, 62 + index * 35);
   });
-  const bytes = Uint8Array.from(atob(canvas.toDataURL("image/png").split(",")[1]), char => char.charCodeAt(0));
+  return canvas.toDataURL(type);
+}
+
+function selectExampleFile(input) {
+  const bytes = Uint8Array.from(atob(exampleChecklist().split(",")[1]), char => char.charCodeAt(0));
   const files = new DataTransfer();
   files.items.add(new File([bytes], "SOP-checklist.png", { type: "image/png" }));
   input.files = files.files;
@@ -241,7 +268,7 @@ export function WorkspaceWalkthrough() {
     ? `${step.account === "staff" ? "Staff" : "Academic supervisor"} ${onboardingStage === "invite" ? "invitation" : "login"}`
     : { student: "Student workspace", sv_internship: "Internship supervisor workspace", staff: "Staff workspace", sv_academic: "Academic supervisor workspace" }[role];
 
-  useEffect(() => () => { run.current += 1; }, []);
+  useEffect(() => () => { run.current += 1; requests.dispose(); }, [requests]);
 
   function stop() {
     run.current += 1;
@@ -338,7 +365,8 @@ export function WorkspaceWalkthrough() {
         await pointAt('input[name="sop-search"]', type("Order processing"));
         await pointAt(".workspace article h3");
         await pointAt(".workspace article details:not([open]) summary", click);
-        await pointAt(".workspace article details[open] a");
+        await pointAt(".workspace article details[open] img");
+        await pointAt(".workspace article details[open] .youtube-play", click);
       } else if (["academic-attendance", "academic-activities", "owner-attendance", "owner-activities"].includes(step.tab)) {
         await pointAt(".workspace label select");
         await pointAt(".workspace article h3");
@@ -376,9 +404,11 @@ export function WorkspaceWalkthrough() {
         await pointAt(() => articleButton("Order processing", "Upload file"), click);
         await pointAt(() => [...(target()?.querySelectorAll("details a") || [])].find(element => element.textContent === "SOP-checklist.webp"));
         await pointAt(() => target()?.querySelector('input[name="label"]'), type("Video link"));
-        await pointAt(() => target()?.querySelector('input[name="url"]'), type("https://example.test/sop-video"));
+        await pointAt(() => target()?.querySelector('input[name="url"]'), type(sampleVideo));
         await pointAt(() => articleButton("Order processing", "Save link"), click);
         await pointAt(() => [...(target()?.querySelectorAll("details a") || [])].find(element => element.textContent === "Video link"));
+        await pointAt(() => [...(target()?.querySelectorAll(".sop-attachment") || [])]
+          .find(element => element.querySelector("a")?.textContent === "Video link")?.querySelector(".youtube-play"), click);
       } else if (step.tab === "owner-delete") {
         await search(deleteTitle);
         await pointAt(() => articleButton(deleteTitle, "Delete"), click);

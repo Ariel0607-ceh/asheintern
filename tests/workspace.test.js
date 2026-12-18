@@ -57,12 +57,25 @@ test("authenticated student and supervisor workflows on isolated PostgreSQL", as
     release() {},
   };
   const photos = new Map();
+  const mediaFixtures = new Map([
+    ["preview-image", Buffer.from("sample image")],
+    ["preview-video", Buffer.from("0123456789abcdef")],
+  ]);
   const loadedPaths = [];
   const app = createApp(db, new session.MemoryStore(), {
     loadActivityPhoto: async (path) => {
       loadedPaths.push(path);
       assert(photos.has(path), "Only ready photos in the student's date range may be requested");
       return photos.get(path);
+    },
+    loadAttachment: async (path, options) => {
+      const media = mediaFixtures.get(path);
+      if (!media) return null;
+      const range = options.headers?.Range?.match(/^bytes=(\d+)-(\d+)$/);
+      const bytes = range ? media.subarray(Number(range[1]), Number(range[2]) + 1) : media;
+      const headers = new Headers({ "content-length": String(bytes.length) });
+      if (range) headers.set("content-range", `bytes ${range[1]}-${range[2]}/${media.length}`);
+      return { headers, stream: new Response(bytes).body };
     },
   });
   const agents = {};
@@ -200,6 +213,30 @@ test("authenticated student and supervisor workflows on isolated PostgreSQL", as
   const sopLinks = (await staff.get("/api/files/sops/1").expect(200)).body;
   assert(sopLinks.some(link => link.video_url === "https://example.test/video"));
   assert(sopLinks.some(link => link.filename === "Reference guide" && link.video_url === "https://example.test/guide"));
+  const previewIds = {};
+  for (const [path, type] of [["preview-image", "image/webp"], ["preview-video", "video/webm"]]) {
+    previewIds[path] = (await db.query(
+      "INSERT INTO attachments(sop_id,uploaded_by,pathname,filename,media_type,size_bytes,ready) VALUES(1,1,$1,$1,$2,$3,true) RETURNING attachment_id",
+      [path, type, mediaFixtures.get(path).length],
+    )).rows[0].attachment_id;
+  }
+  const imagePath = `/api/files/sops/1/${previewIds["preview-image"]}`;
+  const videoPath = `/api/files/sops/1/${previewIds["preview-video"]}?preview=1`;
+  assert((await staff.get("/api/files/sops/1").expect(200)).body.some(file => file.media_type === "video/webm"));
+  await staff.get(imagePath + "?preview=1").expect("Content-Type", "image/webp").expect("Content-Disposition", "inline").expect(200);
+  await staff.get(imagePath).expect("Content-Disposition", /attachment/).expect(200);
+  await staff.head(videoPath).expect("Content-Length", "16").expect("Accept-Ranges", "bytes").expect(200);
+  const partial = await staff.get(videoPath).set("Range", "bytes=2-5").buffer(true).parse(readDownload)
+    .expect("Content-Range", "bytes 2-5/16").expect("Content-Length", "4").expect("Accept-Ranges", "bytes").expect(206);
+  assert.equal(partial.body.toString(), "2345");
+  await staff.get(videoPath).set("Range", "bytes=-3").expect("Content-Range", "bytes 13-15/16").expect(206);
+  await staff.get(videoPath).set("Range", "bytes=16-").expect("Content-Range", "bytes */16").expect(416);
+  await request(app).get(imagePath + "?preview=1").expect(401);
+  await request(app).get(videoPath).set("Range", "bytes=0-1").expect(401);
+  await staff.get(`/api/files/sops/999/${previewIds["preview-image"]}?preview=1`).expect(404);
+  await db.query("DELETE FROM attachments WHERE pathname IN ('preview-image','preview-video')");
+  await db.query("UPDATE blob_deletions SET retry_after=now() WHERE pathname IN ('preview-image','preview-video')");
+  await drainDeletes(db, async () => {});
   await staff.head("/api/files/sops/1").expect(200);
   await request(app).get("/api/files/sops/1").expect(401);
   for (const path of ["students", base + "attendance", base + "activities", base + "logbook", "files/activities/1", "users"])
