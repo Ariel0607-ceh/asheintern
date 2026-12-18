@@ -3,7 +3,7 @@ import React, { useEffect, useState, useId } from "react";
 import "./workspace.css";
 
 import { Files } from "./Files.jsx";
-import { SopContent, SopEditor } from "./SopContent.jsx";
+import { SopEditor } from "./SopContent.jsx";
 
 async function api(path, method = "GET", body) {
   const result = await fetch("/api/" + path, {
@@ -73,10 +73,10 @@ const labels = {
   check_out: "Clock-out time",
 };
 
-function Fields({ names, values = {}, errors = {}, login = false, demo = false }) {
+function Fields({ names, values = {}, errors = {}, login = false, demo = false, request }) {
   const prefix = useId();
 
-  return names.map((name) => name === "content" ? <SopEditor key={name} value={values[name] || ""} error={errors[name]} /> : (
+  return names.map((name) => name === "content" ? <SopEditor key={name} value={values[name] || ""} error={errors[name]} api={request} sopId={values.sop_id} demo={demo} /> : (
     <label key={name}>
       {labels[name] || name[0].toUpperCase() + name.slice(1)}
 
@@ -143,7 +143,7 @@ function Fields({ names, values = {}, errors = {}, login = false, demo = false }
   ));
 }
 
-function Form({ names, onSave, button, values, report, demo = false }) {
+function Form({ names, onSave, button, values, report, demo = false, request }) {
   const [busy, setBusy] = useState(false),
     [errors, setErrors] = useState({});
 
@@ -180,6 +180,7 @@ function Form({ names, onSave, button, values, report, demo = false }) {
         errors={errors}
         login={button === "Log in"}
         demo={demo}
+        request={request}
       />
 
       <button className="button glass" disabled={busy}>
@@ -682,7 +683,6 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
 
               {tab === "sops" ? <>
                 <p className="sop-category">{r.category}</p>
-                <SopContent demo={demo}>{r.content}</SopContent>
               </> : <p>
                 {tab === "attendance"
                   ? [
@@ -721,6 +721,7 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
 
                   editable={canEdit && (!demo || (owner && tab === "sops"))}
                   demo={demo}
+                  content={tab === "sops" ? r.content : undefined}
                 />
               )}
 
@@ -771,7 +772,7 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
       {forms[tab] && canEdit && (
         <div className="paper">
           <h3>{edit ? "Edit record" : "Add record"}</h3>
-          {tab === "sops" && <p className="attachment-hint">Save the SOP, then open its Attachments section to add images, videos, PDFs or reference links.</p>}
+          {tab === "sops" && <p className="attachment-hint">Save the SOP, then open Attachments to add media and reference links. Edit the SOP to place saved media under specific steps.</p>}
 
           <Form
             key={tab + String(edit?.[ids[tab]])}
@@ -783,6 +784,8 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
             report={report}
 
             button="Save"
+            request={request}
+            demo={demo}
 
             onSave={async (v) => {
               if (tab === "attendance") {

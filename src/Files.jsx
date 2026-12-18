@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { put } from "@vercel/blob/client";
 import { ATTACHMENT_LIMITS, MAX_IMAGE_INPUT, MiB, INLINE_MEDIA_TYPES } from "../shared/attachment-limits.js";
-import { youtubeEmbedUrl } from "../shared/youtube.js";
+import { AttachmentPreview } from "./SopMedia.jsx";
+import { SopContent } from "./SopContent.jsx";
 
 async function prepare(file, photosOnly) {
   if (!file) throw Error("Choose a file.");
@@ -37,32 +38,7 @@ async function prepare(file, photosOnly) {
   return file;
 }
 
-function AttachmentPreview({ file, path, demo }) {
-  const [playing, setPlaying] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const youtube = youtubeEmbedUrl(file.video_url);
-  if (youtube) return <div className="sop-media">
-    {playing ? (demo ? <div className="sample-player">Sample YouTube player</div> : (
-      <iframe src={youtube} title={file.filename} loading="lazy" allowFullScreen
-        referrerPolicy="strict-origin-when-cross-origin"
-        allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" />
-    )) : <button type="button" className="glass youtube-play" onClick={() => setPlaying(true)}>Watch YouTube video</button>}
-  </div>;
-
-  if (!INLINE_MEDIA_TYPES.has(file.media_type)) return null;
-  const source = demo ? file.preview_url : `/api/${path}/${file.attachment_id}?preview=1`;
-  if (!source) return null;
-  if (failed) return <small>Preview unavailable. Open the attachment using its link.</small>;
-  return <div className="sop-media">
-    {file.media_type === "image/webp" ? (
-      <img src={source} alt={file.filename} loading="lazy" decoding="async" onError={() => setFailed(true)} />
-    ) : (
-      <video src={source} controls preload="metadata" playsInline aria-label={file.filename} onError={() => setFailed(true)} />
-    )}
-  </div>;
-}
-
-export function Files({ api, kind, id, editable, demo = false }) {
+export function Files({ api, kind, id, editable, demo = false, content }) {
   const [files, setFiles] = useState([]),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
@@ -129,7 +105,8 @@ export function Files({ api, kind, id, editable, demo = false }) {
       setBusy(false);
     }
   }
-  return (
+  return (<>
+    {kind === "sops" && <SopContent files={files} path={path} demo={demo}>{content}</SopContent>}
     <details onToggle={event => setExpanded(event.currentTarget.open)}>
       <summary>Attachments ({files.length})</summary>
       {files.map((f) => (
@@ -147,7 +124,7 @@ export function Files({ api, kind, id, editable, demo = false }) {
             {f.filename}
           </a>
           </p>
-          {kind === "sops" && expanded && <AttachmentPreview file={f} path={path} demo={demo} />}
+          {kind === "sops" && expanded && !content?.includes(`](#sop-media-${f.attachment_id})`) && <AttachmentPreview file={f} path={path} demo={demo} />}
         </div>
       ))}
       {editable && (
@@ -205,5 +182,6 @@ export function Files({ api, kind, id, editable, demo = false }) {
       )}
       <p role="status">{message}</p>
     </details>
+    </>
   );
 }

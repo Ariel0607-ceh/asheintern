@@ -115,7 +115,11 @@
 .sop-content blockquote { border-inline-start: 3px solid var(--gold); padding-inline-start: .75rem; }
 .sop-content pre { overflow-x: auto; max-width: 100%; }
 .sop-attachment { margin-block: .65rem 1rem; }
-.sop-media { width: min(100%, 46rem); margin-block: .5rem .9rem; }
+.sop-media { display: block; width: min(100%, 46rem); margin-block: .5rem .9rem; }
+.sop-inline-media { display: block; margin-block: .5rem 1rem; }
+.sop-inline-media > a, .sop-inline-media > small { font-size: .85rem; overflow-wrap: anywhere; }
+.sop-media-insert { display: grid; gap: .45rem; margin-block: .6rem; }
+.sop-media-insert button { justify-self: start; }
 .sop-media img, .sop-media video { display: block; width: 100%; max-height: 28rem; object-fit: contain; border-radius: .6rem; background: #edf0f5; }
 .sop-media video { background: #100d39; }
 .sop-media iframe, .sample-player { display: block; width: 100%; aspect-ratio: 16 / 9; min-height: 200px; border: 0; border-radius: .6rem; background: #100d39; color: white; }
