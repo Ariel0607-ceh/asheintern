@@ -69,13 +69,33 @@
 .sop-step-card { min-width: 0; padding: clamp(.75rem, 2vw, 1.25rem); border: 1px solid var(--line); border-inline-start: 4px solid var(--gold); border-radius: 10px; background: #f8f9fc; display: grid; gap: .75rem; }
 .sop-step-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .4rem; }
 .sop-step-head h4 { font-size: 1.15rem; font-weight: 750; }
+.sop-step-title { display: flex; align-items: center; gap: .55rem; }
+.workspace .sop-drag-handle { min-width: 44px; padding: .2rem .65rem; cursor: grab; touch-action: none; color: var(--navy); background: white; font-size: 1.4rem; line-height: 1; }
+.workspace .sop-drag-handle:active { cursor: grabbing; }
+.sop-step-dragging { position: relative; z-index: 5; box-shadow: 0 12px 32px #100d3930; border-color: var(--navy); }
 .sop-step-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem; }
 .sop-step-actions button { min-width: 44px; padding-inline: .6rem; }
-.sop-step-card textarea { min-height: 6.5rem; width: 100%; background: white; }
-.sop-step-text-preview { background: white; border: 1px solid var(--line); border-radius: 7px; padding: .6rem .8rem; }
-.sop-step-text-preview small { color: #525c72; font-size: .75rem; }
-.sop-step-card .sop-formatting { gap: .25rem; }
-.sop-step-card .sop-formatting button { background: white; }
+.sop-instructions { display: grid; gap: .35rem; min-width: 0; }
+.sop-instruction-label { font-weight: 650; }
+.sop-writing-surface { border: 1px solid #8993a4; border-radius: 8px; overflow: hidden; background: white; }
+.sop-writing-surface:focus-within { border-color: var(--navy); box-shadow: 0 0 0 2px #100d3914; }
+.sop-step-card .sop-formatting { gap: .25rem; padding: .45rem; background: #edf0f6; border-bottom: 1px solid var(--line); }
+.sop-step-card .sop-formatting button { background: white; white-space: nowrap; }
+.sop-step-card .sop-formatting button[aria-pressed="true"] { background: var(--navy); color: white; --fill:#292260; --glint:#ffffff30; }
+.sop-history-action { font-size: 1.1rem !important; min-width: 44px; }
+.sop-rich-text { position: relative; color: var(--navy); min-height: 8rem; padding: .85rem 1rem; line-height: 1.65; outline: none; overflow-wrap: anywhere; white-space: normal; }
+.sop-rich-text[contenteditable="true"]:has(> p:only-child > br:only-child)::before { content: attr(data-placeholder); color: #687386; position: absolute; pointer-events: none; }
+.workspace .sop-rich-text p { margin-block: .35rem; white-space: pre-wrap; }
+.sop-rich-text p:first-child { margin-top: 0; }
+.sop-rich-text p:last-child { margin-bottom: 0; }
+.sop-rich-text ul, .sop-rich-text ol { padding-inline-start: 1.5rem; margin-block: .45rem; }
+.sop-rich-text ul { list-style: disc; }
+.sop-rich-text ol { list-style: decimal; }
+.sop-rich-text li > p { margin-block: .15rem; }
+.sop-rich-text :is(h1,h2,h3,h4,h5,h6) { font-size: 1.1rem; margin-block: .5rem; font-weight: 750; }
+.sop-rich-text blockquote { border-inline-start: 3px solid var(--gold); padding-inline-start: .75rem; }
+.sop-rich-text pre { overflow-x: auto; white-space: pre; }
+.sop-rich-text a { text-decoration: underline; }
 .sop-step-media-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .7rem; }
 .sop-step-media { min-width: 0; background: white; border: 1px solid var(--line); padding: .75rem; border-radius: 7px; }
 .sop-media-caption { display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap; }

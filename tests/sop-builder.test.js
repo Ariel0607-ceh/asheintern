@@ -15,5 +15,19 @@ test("legacy Markdown remains a text section and new steps can be appended", () 
   const content = "## Preparation\n\n- Check records\n- Confirm the order\n\n**Important**";
   const blocks = readSopBlocks(content);
   assert.deepEqual(blocks, [{ kind: "text", text: content, media: [] }]);
-  assert.equal(writeSopBlocks([...blocks, { kind: "step", text: "Pack the order", media: [] }], () => null), `${content}\n\n1. Pack the order`);
+  const mixed = [...blocks, { kind: "step", text: "Pack the order", media: [] }];
+  assert.deepEqual(readSopBlocks(writeSopBlocks(mixed, () => null)), mixed);
+});
+
+test("formatted lists and moved text sections retain their boundaries and contents", () => {
+  const blocks = [
+    { kind: "step", text: "**Verify** the stock.\n\n- First item\n- *Second item*", media: ["12"] },
+    { kind: "text", text: "## Notes\n\n1. Reference one\n2. Reference two", media: [] },
+    { kind: "step", text: "Complete the report", media: [] },
+  ];
+  const content = writeSopBlocks(blocks, () => ({ attachment_id: 12, filename: "Photo" }));
+  assert.deepEqual(readSopBlocks(content), blocks);
+  assert.match(content, /\*\*Verify\*\* the stock\.\n\n   - First item/);
+  const moved = [blocks[2], blocks[1], blocks[0]];
+  assert.deepEqual(readSopBlocks(writeSopBlocks(moved, () => ({ attachment_id: 12, filename: "Photo" }))), moved);
 });

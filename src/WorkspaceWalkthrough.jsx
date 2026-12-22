@@ -206,7 +206,7 @@ const steps = [
   { tab: "academic-accept", flow: "academic", role: "sv_academic", account: "academic", workspaceTab: "attendance", label: "Accept invitation", title: "Accept the academic invitation", text: "New supervisors create an account and sign in. An existing supervisor can log in and accept the invitation using the account they already have." },
   { tab: "academic-attendance", flow: "academic", role: "sv_academic", workspaceTab: "attendance", label: "Review attendance", title: "Review a student’s attendance", text: "Open Attendance and select the linked student to review their attendance status, clock-in and clock-out times." },
   { tab: "academic-activities", flow: "academic", role: "sv_academic", workspaceTab: "activities", label: "Review activities", title: "Review a student’s daily activities", text: "Open Daily activities to read the student’s tasks, hours, descriptions and photos. Linked student records are read-only for academic supervisors." },
-  { tab: "owner-create", flow: "supervisor", role: "sv_internship", workspaceTab: "sops", label: "Create SOP", title: "Create a company procedure", text: "Choose Create SOP, enter the title and category, add numbered steps, format the instructions and preview before saving." },
+  { tab: "owner-create", flow: "supervisor", role: "sv_internship", workspaceTab: "sops", label: "Create SOP", title: "Create a company procedure", text: "Choose Create SOP, type and format instructions directly in the editor, then drag the step handles to arrange the procedure before saving." },
   { tab: "owner-edit", flow: "supervisor", role: "sv_internship", workspaceTab: "sops", label: "Edit SOP", title: "Keep procedures up to date", text: "Find a procedure, choose Edit, update the instructions and save the changes." },
   { tab: "owner-files", flow: "supervisor", role: "sv_internship", workspaceTab: "sops", label: "Add step media", title: "Illustrate procedure steps", text: "Open Edit, add an image or video directly to its step, and add a YouTube link to another step. Preview and save everything together." },
   { tab: "owner-delete", flow: "supervisor", role: "sv_internship", workspaceTab: "sops", label: "Delete SOP", title: "Remove an outdated procedure", text: "Find the procedure, choose Delete and confirm. Deleting an SOP also removes its saved attachments." },
@@ -221,6 +221,14 @@ const travelTime = 850;
 const actionPause = 330;
 
 function setInput(input, value) {
+  if (input.isContentEditable) {
+    input.focus();
+    input.ownerDocument.getSelection().selectAllChildren(input);
+    const clipboard = new DataTransfer();
+    clipboard.setData("text/plain", value);
+    input.dispatchEvent(new ClipboardEvent("paste", { clipboardData: clipboard, bubbles: true, cancelable: true }));
+    return;
+  }
   const prototype = input.ownerDocument.defaultView[input.tagName === "TEXTAREA" ? "HTMLTextAreaElement" : "HTMLInputElement"].prototype;
   Object.getOwnPropertyDescriptor(prototype, "value").set.call(input, value);
   input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -300,10 +308,10 @@ export function WorkspaceWalkthrough() {
     setCursor(reduced ? null : { x: 20, y: 20, click: false });
     const pointAt = async (find, action) => {
       let element;
-      for (let tries = 0; tries < 45 && id === run.current; tries += 1) {
+      for (let tries = 0; tries < 90 && id === run.current; tries += 1) {
         element = typeof find === "function" ? find() : viewport.current.querySelector(find);
         if (element) break;
-        await advance(55);
+        await new Promise(resolve => setTimeout(resolve, 55));
       }
       if (!element || id !== run.current) return;
       let rect = element.getBoundingClientRect();
@@ -329,6 +337,33 @@ export function WorkspaceWalkthrough() {
     const search = title => pointAt('input[name="sop-search"]', type(title));
     const builderButton = label => [...viewport.current.querySelectorAll(".sop-builder button")].find(button => button.textContent.trim() === label);
     const stepCard = index => viewport.current.querySelectorAll(".sop-step-card")[index];
+    const richText = index => stepCard(index)?.querySelector("[contenteditable=true]");
+    const formatButton = (index, label) => [...(stepCard(index)?.querySelectorAll(".sop-formatting button") || [])].find(button => button.textContent.includes(label));
+    async function dragStep(from, to) {
+      const source = () => stepCard(from)?.querySelector(".sop-drag-handle");
+      const target = () => stepCard(to)?.querySelector(".sop-drag-handle");
+      let held = false;
+      const pointer = (type, element, x, y) => element.dispatchEvent(new PointerEvent(type, {
+        pointerId: 91, pointerType: "mouse", isPrimary: true, bubbles: true, cancelable: true,
+        button: 0, buttons: type === "pointerup" || type === "pointercancel" ? 0 : 1, clientX: x, clientY: y,
+      }));
+      try {
+        await pointAt(source, element => {
+          const box = element.getBoundingClientRect();
+          pointer("pointerdown", element, box.left + box.width / 2, box.top + box.height / 2);
+          pointer("pointermove", document, box.left + box.width / 2, box.top + box.height / 2 + 9);
+          held = true;
+        });
+        if (!held || id !== run.current) return;
+        await pointAt(target, element => {
+          const box = element.getBoundingClientRect();
+          pointer("pointermove", document, box.left + box.width / 2, box.top + box.height / 2);
+        });
+        await advance(200);
+      } finally {
+        if (held) pointer(id === run.current ? "pointerup" : "pointercancel", document, 0, 0);
+      }
+    }
     const saveRecord = () => pointAt(() => builderButton("Save SOP"), click);
     try {
       if (requests.resetExample(step.tab)) {
@@ -385,11 +420,13 @@ export function WorkspaceWalkthrough() {
         await pointAt(() => [...viewport.current.querySelectorAll(".sop-library-controls button")].find(button => button.textContent.includes("Create SOP")), click);
         for (const [name, value] of [["title", createTitle], ["category", "Warehouse"]])
           await pointAt(`[name="${name}"]`, type(value));
-        await pointAt(() => stepCard(0)?.querySelector("textarea"), type("Check the order quantity and book condition before packing."));
-        await pointAt(() => stepCard(0)?.querySelector("textarea"), element => { element.focus(); element.select(); });
-        await pointAt(() => [...(stepCard(0)?.querySelectorAll(".sop-formatting button") || [])].find(button => button.textContent === "Bold"), click);
+        await pointAt(() => richText(0), type("Check the order quantity and book condition before packing."));
+        await pointAt(() => richText(0), element => { element.focus(); element.ownerDocument.getSelection().selectAllChildren(element); });
+        await pointAt(() => formatButton(0, "Bold"), click);
         await pointAt(() => builderButton("+ Add step"), click);
-        await pointAt(() => stepCard(1)?.querySelector("textarea"), type("Confirm shipping details."));
+        await pointAt(() => richText(1), type("Confirm shipping details."));
+        await pointAt(() => formatButton(1, "Bullets"), click);
+        await dragStep(1, 0);
         await pointAt(() => builderButton("Preview SOP"), click);
         await saveRecord();
         await search(createTitle);
@@ -397,7 +434,7 @@ export function WorkspaceWalkthrough() {
       } else if (step.tab === "owner-edit") {
         await search("Receiving stock");
         await pointAt(() => articleButton("Receiving stock", "Edit"), click);
-        await pointAt(() => stepCard(0)?.querySelector("textarea"), type("Check the delivery against the packing list, photograph any damage and report differences to the supervisor."));
+        await pointAt(() => richText(0), type("Check the delivery against the packing list, photograph any damage and report differences to the supervisor."));
         await saveRecord();
         await pointAt(() => article("Receiving stock")?.querySelector(".sop-content"));
       } else if (step.tab === "owner-files") {

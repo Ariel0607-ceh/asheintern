@@ -3,26 +3,20 @@ import { prepareAttachment, uploadAttachment } from "./Files.jsx";
 import { AttachmentPreview } from "./SopMedia.jsx";
 import { SopContent } from "./SopContent.jsx";
 import { readSopBlocks, writeSopBlocks } from "../shared/sop-builder.js";
+import { SopRichText } from "./SopRichText.jsx";
+import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
+import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 
 const initialStep = () => ({ kind: "step", text: "", media: [] });
 
-function StepCard({ block, label, first, last, files, path, demo, update, move, remove, addFile, addLink }) {
-  const text = useRef(null);
+function StepCard({ block, label, first, last, files, path, demo, update, move, remove, addFile, addLink, disabled }) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: block.key, disabled });
   const [showLink, setShowLink] = useState(false);
   const [url, setUrl] = useState("");
   const [linkTitle, setLinkTitle] = useState("");
   const [error, setError] = useState("");
   const [preparing, setPreparing] = useState(false);
-
-  function format(marker, placeholder) {
-    const input = text.current;
-    const start = input.selectionStart, end = input.selectionEnd;
-    const selected = input.value.slice(start, end) || placeholder;
-    const replacement = marker.endsWith(" ") ? selected.split("\n").map(line => marker + line).join("\n") : `${marker}${selected}${marker}`;
-    input.setRangeText(replacement, start, end, "select");
-    update({ ...block, text: input.value });
-    input.focus();
-  }
 
   async function selectFiles(event) {
     const input = event.currentTarget;
@@ -46,34 +40,29 @@ function StepCard({ block, label, first, last, files, path, demo, update, move, 
     } catch { setError("Enter a valid HTTPS link."); }
   }
 
-  return <section className="sop-step-card" aria-label={label}>
+  return <section ref={setNodeRef} className={`sop-step-card${isDragging ? " sop-step-dragging" : ""}`} aria-label={label}
+    style={{ transform: CSS.Translate.toString(transform), transition: matchMedia("(prefers-reduced-motion: reduce)").matches ? "none" : transition }}>
     <div className="sop-step-head">
-      <h4>{label}</h4>
+      <div className="sop-step-title">
+        <button type="button" className="glass sop-drag-handle" ref={setActivatorNodeRef} {...attributes} {...listeners}
+          aria-label={`Drag to reorder ${label.toLowerCase()}`} title="Drag to reorder" disabled={disabled}>
+          <span aria-hidden="true">⠿</span>
+        </button>
+        <h4>{label}</h4>
+      </div>
       <div className="sop-step-actions">
         <button type="button" className="glass" aria-label={`Move ${label.toLowerCase()} up`} disabled={first} onClick={() => move(-1)}>↑</button>
         <button type="button" className="glass" aria-label={`Move ${label.toLowerCase()} down`} disabled={last} onClick={() => move(1)}>↓</button>
         <button type="button" className="glass sop-remove" onClick={remove}>Remove</button>
       </div>
     </div>
-    <div className="sop-formatting" aria-label={`${label} formatting`} role="group">
-      <button type="button" className="glass" onClick={() => format("**", "Bold text")}><strong>Bold</strong></button>
-      <button type="button" className="glass" onClick={() => format("*", "Italic text")}><em>Italic</em></button>
-      <button type="button" className="glass" onClick={() => format("- ", "List item")}>Bullets</button>
-      {block.kind === "text" && <button type="button" className="glass" onClick={() => format("## ", "Heading")}>Heading</button>}
-    </div>
-    <label className="sop-instructions">Instructions
-      <textarea ref={text} value={block.text} onChange={event => update({ ...block, text: event.target.value })}
-        placeholder={block.kind === "step" ? "Describe what the reader needs to do…" : "Write the introduction or additional notes…"} maxLength={16000} />
-    </label>
-    {/\*|^\s*(?:-|#)\s/m.test(block.text) && <div className="sop-step-text-preview">
-      <small>Formatted text</small><SopContent files={files} path={path} demo={demo}>{block.text}</SopContent>
-    </div>}
+    <SopRichText value={block.text} onChange={text => update(current => ({ ...current, text }))} label={label} kind={block.kind} disabled={disabled} />
     {block.media.length > 0 && <div className="sop-step-media-list">
       {block.media.map((id, index) => {
         const file = files.find(item => String(item.attachment_id) === id);
         return <div className="sop-step-media" key={`${id}-${index}`}>
           <div className="sop-media-caption"><strong>{file?.filename || "Unavailable attachment"}</strong>
-            <button type="button" className="glass sop-remove" aria-label={`Remove ${file?.filename || "attachment"} from step`} onClick={() => update({ ...block, media: block.media.filter((_, i) => i !== index) })}>Remove from step</button>
+            <button type="button" className="glass sop-remove" aria-label={`Remove ${file?.filename || "attachment"} from step`} onClick={() => update(current => ({ ...current, media: current.media.filter((_, i) => i !== index) }))}>Remove from step</button>
           </div>
           {file && <AttachmentPreview file={file} path={path} demo={demo} />}
         </div>;
@@ -87,7 +76,7 @@ function StepCard({ block, label, first, last, files, path, demo, update, move, 
       <button type="button" className="glass" aria-expanded={showLink} onClick={() => setShowLink(!showLink)}>+ YouTube or link</button>
       {files.some(file => !block.media.includes(String(file.attachment_id))) && <label className="sop-existing-media">
         <span>Use existing attachment</span>
-        <select value="" onChange={event => update({ ...block, media: [...block.media, event.target.value] })}>
+        <select value="" onChange={event => { const id = event.target.value; if (id) update(current => ({ ...current, media: [...current.media, id] })); }}>
           <option value="">Choose a file or link</option>
           {files.filter(file => !block.media.includes(String(file.attachment_id))).map(file => <option value={file.attachment_id} key={file.attachment_id}>{file.filename}</option>)}
         </select>
@@ -118,6 +107,7 @@ export function SopBuilder({ record, api, demo, onCancel, onSaved }) {
   const [busy, setBusy] = useState(false);
   const [preparing, setPreparing] = useState(0);
   const [progress, setProgress] = useState("");
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 7 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   const localUrls = useRef(new Set());
   const uploaded = useRef(new Map());
   const createdId = useRef(null);
@@ -133,10 +123,14 @@ export function SopBuilder({ record, api, demo, onCancel, onSaved }) {
   const changeBlock = (key, change) => setBlocks(current => current.map(block => block.key === key ? change(block) : block));
   const addBlock = kind => setBlocks(current => [...current, { ...initialStep(), kind, key: allocate() }]);
   function moveBlock(index, direction) {
+    setBlocks(current => arrayMove(current, index, index + direction));
+  }
+  function onDragEnd({ active, over }) {
+    if (!over || active.id === over.id) return;
     setBlocks(current => {
-      const next = [...current];
-      [next[index], next[index + direction]] = [next[index + direction], next[index]];
-      return next;
+      const from = current.findIndex(block => block.key === active.id);
+      const to = current.findIndex(block => block.key === over.id);
+      return from < 0 || to < 0 ? current : arrayMove(current, from, to);
     });
   }
   function addPending(key, items) {
@@ -218,13 +212,17 @@ export function SopBuilder({ record, api, demo, onCancel, onSaved }) {
           <label>Title<input name="title" required value={title} onChange={event => setTitle(event.target.value)} placeholder="e.g. Receiving and checking stock" /></label>
           <label>Category<input name="category" required value={category} onChange={event => setCategory(event.target.value)} placeholder="e.g. Warehouse" /></label>
         </div>
-        <div className="sop-builder-section"><h4>Procedure</h4><small>Images: 2 MiB after compression · Videos: 10 MiB · PDF: 5 MiB. Longer videos can use a YouTube link.</small></div>
+        <div className="sop-builder-section"><h4>Procedure</h4><small>Drag the handle to reorder a step. Images: 2 MiB after compression · Videos: 10 MiB · PDF: 5 MiB. Longer videos can use a YouTube link.</small></div>
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+        <SortableContext items={blocks.map(block => block.key)} strategy={verticalListSortingStrategy}>
         {blocks.map((block, index) => <StepCard key={block.key} block={block} label={block.kind === "step" ? `Step ${++stepNumber}` : "Text section"}
           first={index === 0} last={index === blocks.length - 1} files={allFiles} path={path} demo={demo}
-          update={value => changeBlock(block.key, () => value)} move={direction => moveBlock(index, direction)}
+          update={change => changeBlock(block.key, change)} move={direction => moveBlock(index, direction)} disabled={busy}
           remove={() => setBlocks(current => current.filter(item => item.key !== block.key))}
           addFile={selected => addFiles(block.key, selected)}
           addLink={(url, filename) => addPending(block.key, [{ video_url: url, filename, media_type: "text/uri-list" }])} />)}
+        </SortableContext>
+        </DndContext>
         <div className="sop-builder-add">
           <button type="button" className="glass" onClick={() => addBlock("step")}>+ Add step</button>
           <button type="button" className="glass" onClick={() => addBlock("text")}>+ Add text section</button>

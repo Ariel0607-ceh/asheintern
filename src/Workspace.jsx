@@ -1,9 +1,9 @@
-import React, { useEffect, useState, useId } from "react";
+import React, { lazy, Suspense, useEffect, useState, useId } from "react";
 
 import "./workspace.css";
 
 import { Files } from "./Files.jsx";
-import { SopBuilder } from "./SopBuilder.jsx";
+const SopBuilder = lazy(() => import("./SopBuilder.jsx").then(({ SopBuilder }) => ({ default: SopBuilder })));
 
 async function api(path, method = "GET", body) {
   const result = await fetch("/api/" + path, {
@@ -651,8 +651,10 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
         </label>{owner && <button className="button glass" onClick={() => setEdit({})}>+ Create SOP</button>}</div>
       )}
 
-      {tab === "sops" && owner && edit && <SopBuilder key={edit.sop_id || "new"} record={edit} api={request} demo={demo}
-        onCancel={() => setEdit(null)} onSaved={title => { setEdit(null); filter(title); reload(n => n + 1); }} />}
+      {tab === "sops" && owner && edit && <Suspense fallback={<div className="paper" role="status">Opening SOP editor…</div>}>
+        <SopBuilder key={edit.sop_id || "new"} record={edit} api={request} demo={demo}
+          onCancel={() => setEdit(null)} onSaved={title => { setEdit(null); filter(title); reload(n => n + 1); }} />
+      </Suspense>}
 
       {tab === "users" && <label>
         Account status
