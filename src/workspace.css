@@ -56,6 +56,11 @@
 .sop-library-controls label { flex: 1 1 15rem; }
 .sop-library-controls .button { min-width: 9rem; }
 .workspace > .paper.sop-builder:has(> form:only-child) { max-width: 58rem; }
+.sop-builder[hidden] { display: none !important; }
+.sop-draft-status { display: inline-flex; align-items: center; gap: .35rem; border-radius: 5px; background: #ffeb9b; color: var(--navy); padding: .3rem .55rem; font-weight: 650; font-size: .8rem; }
+.sop-draft-banner { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: .5rem; margin-block: .75rem; padding: .7rem .85rem; border: 1px solid #dcc966; border-radius: 8px; background: #fff9db; }
+.sop-draft-banner p { flex: 1 1 12rem; }
+.sop-draft-nav-dot { display: inline-block; background: var(--gold); border: 1px solid var(--navy); width: .6rem; height: .6rem; border-radius: 50%; margin-inline-start: .4rem; vertical-align: middle; }
 .workspace .sop-builder form { max-width: none; }
 .sop-builder-head { display: flex; align-items: start; gap: 1rem; justify-content: space-between; flex-wrap: wrap; }
 .sop-builder-head h3 { font-size: clamp(1.4rem, 3vw, 2rem); }

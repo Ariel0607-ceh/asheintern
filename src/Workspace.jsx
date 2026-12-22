@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect, useState, useId } from "react";
+import React, { lazy, Suspense, useEffect, useState, useId, useRef } from "react";
 
 import "./workspace.css";
 
@@ -413,12 +413,27 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
     [tab, open] = useState(initialTab),
     [rows, show] = useState([]),
     [edit, setEdit] = useState(null),
+    [sopDraft, setSopDraft] = useState(null),
+    [sopEditorOpen, setSopEditorOpen] = useState(false),
+    [sopDirty, setSopDirty] = useState(false),
     [message, report] = useState(""),
     [refresh, reload] = useState(0),
     [search, filter] = useState(""),
     [link, setLink] = useState(""),
     [pendingDelete, setPendingDelete] = useState(null),
     [accountStatus, setAccountStatus] = useState("active");
+  const leavingWorkspace = useRef(false);
+
+  useEffect(() => {
+    if (demo || !sopDirty) return;
+    function warnBeforeLeaving(event) {
+      if (leavingWorkspace.current) return;
+      event.preventDefault();
+      event.returnValue = "";
+    }
+    window.addEventListener("beforeunload", warnBeforeLeaving);
+    return () => window.removeEventListener("beforeunload", warnBeforeLeaving);
+  }, [demo, sopDirty]);
 
   useEffect(() => {
     (async () => {
@@ -514,6 +529,25 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
     owner = actor.role === "sv_internship",
     canEdit = tab === "sops" ? owner : student;
 
+  const showingSopEditor = tab === "sops" && owner && sopDraft && sopEditorOpen;
+
+  function clearSopDraft() {
+    setSopDraft(null);
+    setSopEditorOpen(false);
+    setSopDirty(false);
+  }
+
+  function openSopEditor(record) {
+    if (sopDraft && String(sopDraft.sop_id || "new") === String(record.sop_id || "new")) {
+      setSopEditorOpen(true);
+      return;
+    }
+    if (sopDraft && sopDirty && !demo && !confirm("Discard the unsaved SOP draft and open a different procedure?")) return;
+    setSopDraft(record);
+    setSopEditorOpen(true);
+    setSopDirty(false);
+  }
+
   async function change(fn) {
     try {
       await fn();
@@ -547,13 +581,14 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
 
         <button
           disabled={demo}
-          onClick={() =>
+          onClick={() => {
+            if (sopDirty && !confirm("You have an unsaved SOP draft. Log out and discard it?")) return;
             change(async () => {
               await request("logout", "POST", {});
-
+              leavingWorkspace.current = true;
               location.assign("/");
-            })
-          }
+            });
+          }}
         >
           Log out
         </button>
@@ -575,6 +610,7 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
             }}
           >
             {workspaceSectionLabels[k]}
+            {k === "sops" && sopDirty && <span className="sop-draft-nav-dot" aria-hidden="true" title="Unsaved SOP draft" />}
           </button>
         ))}
       </nav>
@@ -644,16 +680,23 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
         </div>
       )}
 
-      {tab === "sops" && !edit && (
+      {tab === "sops" && !showingSopEditor && (
         <div className="sop-library-controls"><label>
           Search SOPs
           <input name="sop-search" value={search} onChange={(e) => filter(e.target.value)} />
-        </label>{owner && <button className="button glass" onClick={() => setEdit({})}>+ Create SOP</button>}</div>
+        </label>{owner && <button className="button glass" onClick={() => sopDraft ? setSopEditorOpen(true) : openSopEditor({})}>{sopDraft ? "Resume draft" : "+ Create SOP"}</button>}</div>
       )}
 
-      {tab === "sops" && owner && edit && <Suspense fallback={<div className="paper" role="status">Opening SOP editor…</div>}>
-        <SopBuilder key={edit.sop_id || "new"} record={edit} api={request} demo={demo}
-          onCancel={() => setEdit(null)} onSaved={title => { setEdit(null); filter(title); reload(n => n + 1); }} />
+      {tab === "sops" && owner && sopDraft && !sopEditorOpen && <div className="sop-draft-banner" role="status">
+        <p><strong>SOP draft retained.</strong> Resume editing whenever you are ready.</p>
+        <button type="button" className="glass sop-remove" onClick={() => {
+          if (!sopDirty || demo || confirm("Discard this unsaved SOP draft and its staged media?")) clearSopDraft();
+        }}>Discard draft</button>
+      </div>}
+
+      {owner && sopDraft && <Suspense fallback={<div className="paper" role="status" hidden={!showingSopEditor}>Opening SOP editor…</div>}>
+        <SopBuilder key={sopDraft.sop_id || "new"} record={sopDraft} api={request} demo={demo} hidden={!showingSopEditor}
+          onDirtyChange={setSopDirty} onCancel={() => setSopEditorOpen(false)} onSaved={title => { clearSopDraft(); filter(title); reload(n => n + 1); }} />
       </Suspense>}
 
       {tab === "users" && <label>
@@ -665,7 +708,7 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
         </select>
       </label>}
 
-      {ids[tab] && !(tab === "sops" && owner && edit) && (
+      {ids[tab] && !showingSopEditor && (
         <div className="paper">
           {listState === "loading" && <p role="status">Loading records…</p>}
 
@@ -731,7 +774,7 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
 
               {canEdit && forms[tab] && (
                 <>
-                  <button onClick={() => setEdit(r)}>Edit</button>
+                  <button onClick={() => tab === "sops" ? openSopEditor(r) : setEdit(r)}>Edit</button>
 
                   <button
                     onClick={() => {
@@ -747,7 +790,10 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
                       <button autoFocus onClick={() => setPendingDelete(null)}>Cancel</button>
                       <button onClick={() => {
                         setPendingDelete(null);
-                        change(() => request(url + "/" + r.sop_id, "DELETE", {}));
+                        change(async () => {
+                          await request(url + "/" + r.sop_id, "DELETE", {});
+                          if (sopDraft?.sop_id === r.sop_id) clearSopDraft();
+                        });
                       }}>Delete SOP</button>
                     </div>
                   )}

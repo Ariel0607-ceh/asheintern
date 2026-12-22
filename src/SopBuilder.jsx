@@ -91,7 +91,7 @@ function StepCard({ block, label, first, last, files, path, demo, update, move, 
   </section>;
 }
 
-export function SopBuilder({ record, api, demo, onCancel, onSaved }) {
+export function SopBuilder({ record, api, demo, hidden = false, onDirtyChange, onCancel, onSaved }) {
   const id = record.sop_id;
   const path = id ? `files/sops/${id}` : undefined;
   const nextKey = useRef(0);
@@ -112,6 +112,9 @@ export function SopBuilder({ record, api, demo, onCancel, onSaved }) {
   const uploaded = useRef(new Map());
   const createdId = useRef(null);
   const mounted = useRef(true);
+  const dirty = title !== (record.title || "") || category !== (record.category || "") || JSON.stringify(blocks) !== original.current;
+
+  useEffect(() => { onDirtyChange?.(dirty || busy || preparing > 0); }, [dirty, busy, preparing, onDirtyChange]);
 
   useEffect(() => {
     mounted.current = true;
@@ -201,10 +204,11 @@ export function SopBuilder({ record, api, demo, onCancel, onSaved }) {
 
   const previewContent = contentWith(lookup);
   let stepNumber = 0;
-  return <div className="paper sop-builder">
+  return <div className="paper sop-builder" hidden={hidden}>
     <form onSubmit={save}>
       <div className="sop-builder-head">
-        <div><h3>{id ? "Edit SOP" : "Create an SOP"}</h3><p>Write each instruction and add its supporting media in the same step.</p></div>
+        <div><h3>{id ? "Edit SOP" : "Create an SOP"}</h3><p>Write each instruction and add its supporting media in the same step.</p>
+          {dirty && <span className="sop-draft-status" role="status">Unsaved draft · kept in this workspace</span>}</div>
         <button type="button" className="glass" disabled={busy || preparing > 0 || !!createdId.current} onClick={onCancel}>Back to SOP library</button>
       </div>
       <fieldset disabled={busy} className="sop-builder-fields">
@@ -231,7 +235,7 @@ export function SopBuilder({ record, api, demo, onCancel, onSaved }) {
       {preview && <section className="sop-preview" aria-label="Formatted SOP preview"><h4>{title || "SOP preview"}</h4><p className="sop-category">{category}</p><SopContent files={allFiles} path={path} demo={demo}>{previewContent}</SopContent></section>}
       {error && <p className="sop-editor-error" role="alert">{error}</p>}
       <div className="sop-builder-footer">
-        <p role="status">{progress || (preparing ? "Preparing media…" : "Media and instructions are saved together.")}</p>
+        <p role="status">{progress || (preparing ? "Preparing media…" : dirty ? "Draft retained across workspace tabs. Save SOP to publish your changes." : "Media and instructions are saved together.")}</p>
         <button type="button" className="glass" aria-pressed={preview} disabled={busy} onClick={() => setPreview(!preview)}>{preview ? "Hide preview" : "Preview SOP"}</button>
         <button type="submit" className="button glass" disabled={busy || preparing > 0}>{busy ? "Saving…" : "Save SOP"}</button>
       </div>
