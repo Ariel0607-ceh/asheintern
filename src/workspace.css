@@ -55,7 +55,7 @@
 .sop-library-controls { display: flex; align-items: end; gap: .8rem; flex-wrap: wrap; margin-block: 1rem; }
 .sop-library-controls label { flex: 1 1 15rem; }
 .sop-library-controls .button { min-width: 9rem; }
-.workspace .sop-builder { max-width: 58rem; }
+.workspace > .paper.sop-builder:has(> form:only-child) { max-width: 58rem; }
 .workspace .sop-builder form { max-width: none; }
 .sop-builder-head { display: flex; align-items: start; gap: 1rem; justify-content: space-between; flex-wrap: wrap; }
 .sop-builder-head h3 { font-size: clamp(1.4rem, 3vw, 2rem); }

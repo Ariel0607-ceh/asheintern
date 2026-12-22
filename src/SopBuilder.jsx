@@ -47,14 +47,14 @@ function StepCard({ block, label, first, last, files, path, demo, update, move, 
   }
 
   return <section className="sop-step-card" aria-label={label}>
-    <header className="sop-step-head">
+    <div className="sop-step-head">
       <h4>{label}</h4>
       <div className="sop-step-actions">
         <button type="button" className="glass" aria-label={`Move ${label.toLowerCase()} up`} disabled={first} onClick={() => move(-1)}>↑</button>
         <button type="button" className="glass" aria-label={`Move ${label.toLowerCase()} down`} disabled={last} onClick={() => move(1)}>↓</button>
         <button type="button" className="glass sop-remove" onClick={remove}>Remove</button>
       </div>
-    </header>
+    </div>
     <div className="sop-formatting" aria-label={`${label} formatting`} role="group">
       <button type="button" className="glass" onClick={() => format("**", "Bold text")}><strong>Bold</strong></button>
       <button type="button" className="glass" onClick={() => format("*", "Italic text")}><em>Italic</em></button>
@@ -209,10 +209,10 @@ export function SopBuilder({ record, api, demo, onCancel, onSaved }) {
   let stepNumber = 0;
   return <div className="paper sop-builder">
     <form onSubmit={save}>
-      <header className="sop-builder-head">
+      <div className="sop-builder-head">
         <div><h3>{id ? "Edit SOP" : "Create an SOP"}</h3><p>Write each instruction and add its supporting media in the same step.</p></div>
         <button type="button" className="glass" disabled={busy || preparing > 0 || !!createdId.current} onClick={onCancel}>Back to SOP library</button>
-      </header>
+      </div>
       <fieldset disabled={busy} className="sop-builder-fields">
         <div className="sop-meta-fields">
           <label>Title<input name="title" required value={title} onChange={event => setTitle(event.target.value)} placeholder="e.g. Receiving and checking stock" /></label>
