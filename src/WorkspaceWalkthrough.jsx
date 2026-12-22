@@ -342,27 +342,44 @@ export function WorkspaceWalkthrough() {
     async function dragStep(from, to) {
       const source = () => stepCard(from)?.querySelector(".sop-drag-handle");
       const target = () => stepCard(to)?.querySelector(".sop-drag-handle");
-      let held = false;
+      let held = false, sourceCard, lastX = 0, lastY = 0;
       const pointer = (type, element, x, y) => element.dispatchEvent(new PointerEvent(type, {
         pointerId: 91, pointerType: "mouse", isPrimary: true, bubbles: true, cancelable: true,
         button: 0, buttons: type === "pointerup" || type === "pointercancel" ? 0 : 1, clientX: x, clientY: y,
       }));
       try {
         await pointAt(source, element => {
+          sourceCard = element.closest(".sop-step-card");
           const box = element.getBoundingClientRect();
-          pointer("pointerdown", element, box.left + box.width / 2, box.top + box.height / 2);
-          pointer("pointermove", document, box.left + box.width / 2, box.top + box.height / 2 + 9);
+          lastX = box.left + box.width / 2;
+          lastY = box.top + box.height / 2;
+          pointer("pointerdown", element, lastX, lastY);
+          pointer("pointermove", document, lastX, lastY + 9);
           held = true;
         });
         if (!held || id !== run.current) return;
         await pointAt(target, element => {
           const box = element.getBoundingClientRect();
-          pointer("pointermove", document, box.left + box.width / 2, box.top + box.height / 2);
+          lastX = box.left + box.width / 2;
+          lastY = box.top + box.height / 2;
+          pointer("pointermove", document, lastX, lastY);
         });
         await advance(200);
       } finally {
-        if (held) pointer(id === run.current ? "pointerup" : "pointercancel", document, 0, 0);
+        if (held) pointer(id === run.current ? "pointerup" : "pointercancel", document, lastX, lastY);
       }
+      await new Promise(resolve => setTimeout(resolve, 250));
+      if (id !== run.current || !sourceCard || stepCard(to) === sourceCard) return;
+      // The preview is a nested scrolling surface. If the synthetic pointer
+      // misses its drop target, use the sortable handle's keyboard interaction.
+      const handle = sourceCard.querySelector(".sop-drag-handle");
+      if (!handle) return;
+      const key = (element, code, keyValue) => element.dispatchEvent(new KeyboardEvent("keydown", { code, key: keyValue, bubbles: true, cancelable: true }));
+      await pointAt(() => handle, element => { element.focus(); key(element, "Space", " "); });
+      await pointAt(target, () => key(handle, to < from ? "ArrowUp" : "ArrowDown", to < from ? "ArrowUp" : "ArrowDown"));
+      await new Promise(resolve => setTimeout(resolve, 250));
+      key(handle, "Space", " ");
+      await new Promise(resolve => setTimeout(resolve, 250));
     }
     const saveRecord = () => pointAt(() => builderButton("Save SOP"), click);
     try {
