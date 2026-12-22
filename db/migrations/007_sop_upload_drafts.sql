@@ -1,0 +1,1 @@
+ALTER TABLE sop ADD COLUMN IF NOT EXISTS published boolean NOT NULL DEFAULT true;

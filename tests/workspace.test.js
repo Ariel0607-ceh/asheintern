@@ -48,6 +48,7 @@ test("authenticated student and supervisor workflows on isolated PostgreSQL", as
   );
   await database.exec(await readFile(new URL("../db/migrations/005_test_accounts_and_storage_budget.sql", import.meta.url), "utf8"));
   await database.exec(await readFile(new URL("../db/migrations/006_archive_legacy_logbook_fixture.sql", import.meta.url), "utf8"));
+  await database.exec(await readFile(new URL("../db/migrations/007_sop_upload_drafts.sql", import.meta.url), "utf8"));
   const db = {
     query: async (sql, args) => {
       const r = await database.query(sql, args);
@@ -210,6 +211,16 @@ test("authenticated student and supervisor workflows on isolated PostgreSQL", as
   await staffAction(staff, "login", { email: staffEmail, password: staffPassword }).expect(200);
   assert.equal((await staff.get("/api/me").expect(200)).body.role, "staff");
   assert.equal((await staff.get("/api/sops").expect(200)).body[0].title, "Orders");
+  const draft = (await action(owner, "sops", {
+    title: "Draft procedure", category: "Admin", content: "1. Check order", draft: true,
+  }).expect(201)).body.sop_id;
+  assert(!(await staff.get("/api/sops").expect(200)).body.some(sop => sop.sop_id === draft));
+  await staff.get(`/api/files/sops/${draft}`).expect(404);
+  const draftLink = (await action(owner, `files/sops/${draft}/link`, { url: "https://example.test/guide", label: "Guide" }).expect(201)).body.attachment_id;
+  await action(owner, `sops/${draft}`, { title: "Draft procedure", category: "Admin", content: `1. Check order\n\n   [Media: Guide](#sop-media-${draftLink})` }, "put").expect(204);
+  assert((await staff.get("/api/sops").expect(200)).body.some(sop => sop.sop_id === draft));
+  assert((await staff.get(`/api/files/sops/${draft}`).expect(200)).body.some(file => file.attachment_id === draftLink));
+  await action(owner, `sops/${draft}`, {}, "delete").expect(204);
   const sopLinks = (await staff.get("/api/files/sops/1").expect(200)).body;
   assert(sopLinks.some(link => link.video_url === "https://example.test/video"));
   assert(sopLinks.some(link => link.filename === "Reference guide" && link.video_url === "https://example.test/guide"));

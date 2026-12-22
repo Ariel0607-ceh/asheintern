@@ -46,8 +46,9 @@ function sampleWorkspace(role, profiles, records) {
     }
     if (role === "sv_internship") {
       if (path === "sops" && method === "POST") {
-        sops.push({ ...data, sop_id: records.nextSopId++ });
-        return;
+        const sop_id = records.nextSopId++;
+        sops.push({ ...data, sop_id });
+        return { sop_id };
       }
       const sopId = path.match(/^sops\/(\d+)$/)?.[1];
       if (sopId) {
@@ -72,8 +73,10 @@ function sampleWorkspace(role, profiles, records) {
           return { attachment_id: file.attachment_id };
         }
         if (action === "link") {
-          list.push({ attachment_id: records.nextAttachmentId++, filename: data.label || "Video link", video_url: data.url, media_type: "text/uri-list", ready: true });
+          const attachment_id = records.nextAttachmentId++;
+          list.push({ attachment_id, filename: data.label || "Video link", video_url: data.url, media_type: "text/uri-list", ready: true });
           attachments.set(parent, list);
+          return { attachment_id };
         } else {
           const file = list.find(item => item.attachment_id === Number(attachmentId));
           if (!file) throw Error("Sample attachment could not be found.");
@@ -203,9 +206,9 @@ const steps = [
   { tab: "academic-accept", flow: "academic", role: "sv_academic", account: "academic", workspaceTab: "attendance", label: "Accept invitation", title: "Accept the academic invitation", text: "New supervisors create an account and sign in. An existing supervisor can log in and accept the invitation using the account they already have." },
   { tab: "academic-attendance", flow: "academic", role: "sv_academic", workspaceTab: "attendance", label: "Review attendance", title: "Review a student’s attendance", text: "Open Attendance and select the linked student to review their attendance status, clock-in and clock-out times." },
   { tab: "academic-activities", flow: "academic", role: "sv_academic", workspaceTab: "activities", label: "Review activities", title: "Review a student’s daily activities", text: "Open Daily activities to read the student’s tasks, hours, descriptions and photos. Linked student records are read-only for academic supervisors." },
-  { tab: "owner-create", flow: "supervisor", role: "sv_internship", workspaceTab: "sops", label: "Create SOP", title: "Create a company procedure", text: "Open SOP library, enter the title, category and procedure, format the instructions and preview them before saving." },
+  { tab: "owner-create", flow: "supervisor", role: "sv_internship", workspaceTab: "sops", label: "Create SOP", title: "Create a company procedure", text: "Choose Create SOP, enter the title and category, add numbered steps, format the instructions and preview before saving." },
   { tab: "owner-edit", flow: "supervisor", role: "sv_internship", workspaceTab: "sops", label: "Edit SOP", title: "Keep procedures up to date", text: "Find a procedure, choose Edit, update the instructions and save the changes." },
-  { tab: "owner-files", flow: "supervisor", role: "sv_internship", workspaceTab: "sops", label: "Add step media", title: "Illustrate procedure steps", text: "Upload an image and save a video link in Attachments. Edit the SOP, place the cursor on the relevant step, select the saved media and insert it below the step." },
+  { tab: "owner-files", flow: "supervisor", role: "sv_internship", workspaceTab: "sops", label: "Add step media", title: "Illustrate procedure steps", text: "Open Edit, add an image or video directly to its step, and add a YouTube link to another step. Preview and save everything together." },
   { tab: "owner-delete", flow: "supervisor", role: "sv_internship", workspaceTab: "sops", label: "Delete SOP", title: "Remove an outdated procedure", text: "Find the procedure, choose Delete and confirm. Deleting an SOP also removes its saved attachments." },
   { tab: "owner-attendance", flow: "supervisor", role: "sv_internship", workspaceTab: "attendance", label: "Review attendance", title: "Review intern attendance", text: "Open Attendance and select an assigned student to review their status and recorded clock-in and clock-out times." },
   { tab: "owner-activities", flow: "supervisor", role: "sv_internship", workspaceTab: "activities", label: "Review activities", title: "Review intern activities", text: "Open Daily activities and select an assigned student to review tasks, hours, descriptions and photos." },
@@ -324,7 +327,9 @@ export function WorkspaceWalkthrough() {
     const articleButton = (title, label) => [...(article(title)?.querySelectorAll("button") || [])]
       .find(button => button.textContent.trim() === label);
     const search = title => pointAt('input[name="sop-search"]', type(title));
-    const saveRecord = () => pointAt(".workspace > .paper > form .button", click);
+    const builderButton = label => [...viewport.current.querySelectorAll(".sop-builder button")].find(button => button.textContent.trim() === label);
+    const stepCard = index => viewport.current.querySelectorAll(".sop-step-card")[index];
+    const saveRecord = () => pointAt(() => builderButton("Save SOP"), click);
     try {
       if (requests.resetExample(step.tab)) {
         revisePreview(revision => revision + 1);
@@ -377,51 +382,35 @@ export function WorkspaceWalkthrough() {
         }
       } else if (step.tab === "owner-create") {
         await search("");
-        for (const [name, value] of [["title", createTitle], ["category", "Warehouse"], ["content", "Check the order quantity and book condition before packing.\nConfirm shipping details."]])
+        await pointAt(() => [...viewport.current.querySelectorAll(".sop-library-controls button")].find(button => button.textContent.includes("Create SOP")), click);
+        for (const [name, value] of [["title", createTitle], ["category", "Warehouse"]])
           await pointAt(`[name="${name}"]`, type(value));
-        await pointAt('textarea[name="content"]', element => {
-          element.focus();
-          element.setSelectionRange(0, element.value.indexOf("\n"));
-        });
-        await pointAt(() => [...viewport.current.querySelectorAll(".sop-formatting button")].find(button => button.textContent === "Bold"), click);
-        await pointAt('textarea[name="content"]', element => { element.focus(); element.select(); });
-        await pointAt(() => [...viewport.current.querySelectorAll(".sop-formatting button")].find(button => button.textContent === "Bullets"), click);
-        await pointAt(() => [...viewport.current.querySelectorAll(".sop-formatting button")].find(button => button.textContent === "Preview"), click);
+        await pointAt(() => stepCard(0)?.querySelector("textarea"), type("Check the order quantity and book condition before packing."));
+        await pointAt(() => stepCard(0)?.querySelector("textarea"), element => { element.focus(); element.select(); });
+        await pointAt(() => [...(stepCard(0)?.querySelectorAll(".sop-formatting button") || [])].find(button => button.textContent === "Bold"), click);
+        await pointAt(() => builderButton("+ Add step"), click);
+        await pointAt(() => stepCard(1)?.querySelector("textarea"), type("Confirm shipping details."));
+        await pointAt(() => builderButton("Preview SOP"), click);
         await saveRecord();
         await search(createTitle);
         await pointAt(() => article(createTitle)?.querySelector("h3"));
       } else if (step.tab === "owner-edit") {
         await search("Receiving stock");
         await pointAt(() => articleButton("Receiving stock", "Edit"), click);
-        await pointAt('textarea[name="content"]', type("Check the delivery against the packing list, photograph any damage and report differences to the supervisor."));
+        await pointAt(() => stepCard(0)?.querySelector("textarea"), type("Check the delivery against the packing list, photograph any damage and report differences to the supervisor."));
         await saveRecord();
         await pointAt(() => article("Receiving stock")?.querySelector(".sop-content"));
       } else if (step.tab === "owner-files") {
         await search("Order processing");
         const target = () => article("Order processing");
-        if (!target()?.querySelector("details[open]"))
-          await pointAt(() => target()?.querySelector("summary"), click);
-        await pointAt(() => target()?.querySelector('input[type="file"]'), selectExampleFile);
-        await pointAt(() => articleButton("Order processing", "Upload file"), click);
-        await pointAt(() => [...(target()?.querySelectorAll("details a") || [])].find(element => element.textContent === "SOP-checklist.webp"));
-        await pointAt(() => target()?.querySelector('input[name="label"]'), type("Video link"));
-        await pointAt(() => target()?.querySelector('input[name="url"]'), type(sampleVideo));
-        await pointAt(() => articleButton("Order processing", "Save link"), click);
-        await pointAt(() => [...(target()?.querySelectorAll("details a") || [])].find(element => element.textContent === "Video link"));
         await pointAt(() => articleButton("Order processing", "Edit"), click);
-        await pointAt('textarea[name="content"]', type("1. Check the order quantity.\n2. Confirm packing instructions."));
-        for (const [stepText, filename] of [["Check the order quantity.", "SOP-checklist.webp"], ["Confirm packing instructions.", "Video link"]]) {
-          await pointAt('textarea[name="content"]', element => {
-            const index = element.value.indexOf(stepText);
-            element.focus();
-            element.setSelectionRange(index, index);
-          });
-          await pointAt('.sop-media-insert select', element => {
-            element.value = [...element.options].find(option => option.textContent === filename)?.value || "";
-            element.dispatchEvent(new Event("change", { bubbles: true }));
-          });
-          await pointAt('.sop-media-insert button', click);
-        }
+        await pointAt(() => stepCard(0)?.querySelector('input[type="file"]'), selectExampleFile);
+        await pointAt(() => stepCard(0)?.querySelector('img[alt="SOP-checklist.webp"]'));
+        await pointAt(() => [...(stepCard(1)?.querySelectorAll("button") || [])].find(button => button.textContent === "+ YouTube or link"), click);
+        await pointAt(() => stepCard(1)?.querySelector('input[type="url"]'), type(sampleVideo));
+        await pointAt(() => stepCard(1)?.querySelector('.sop-link-entry input:not([type="url"])'), type("Video link"));
+        await pointAt(() => [...(stepCard(1)?.querySelectorAll("button") || [])].find(button => button.textContent === "Add link to step"), click);
+        await pointAt(() => builderButton("Preview SOP"), click);
         await saveRecord();
         await pointAt(() => target()?.querySelector('.sop-content img[alt="SOP-checklist.webp"]'));
         await pointAt(() => [...(target()?.querySelectorAll(".sop-content .sop-inline-media") || [])]

@@ -2,10 +2,6 @@ import React, { useState } from "react";
 import { INLINE_MEDIA_TYPES } from "../shared/attachment-limits.js";
 import { youtubeEmbedUrl } from "../shared/youtube.js";
 
-export function isSopMedia(file) {
-  return INLINE_MEDIA_TYPES.has(file.media_type) || Boolean(youtubeEmbedUrl(file.video_url));
-}
-
 export function AttachmentPreview({ file, path, demo }) {
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -19,7 +15,7 @@ export function AttachmentPreview({ file, path, demo }) {
   </span>;
 
   if (!INLINE_MEDIA_TYPES.has(file.media_type)) return null;
-  const source = demo ? file.preview_url : `/api/${path}/${file.attachment_id}?preview=1`;
+  const source = file.preview_url || (!demo && path ? `/api/${path}/${file.attachment_id}?preview=1` : null);
   if (!source) return null;
   if (failed) return <small>Preview unavailable. Open the attachment using its link.</small>;
   return <span className="sop-media">

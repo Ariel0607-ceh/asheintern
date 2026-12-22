@@ -3,7 +3,7 @@ import React, { useEffect, useState, useId } from "react";
 import "./workspace.css";
 
 import { Files } from "./Files.jsx";
-import { SopEditor } from "./SopContent.jsx";
+import { SopBuilder } from "./SopBuilder.jsx";
 
 async function api(path, method = "GET", body) {
   const result = await fetch("/api/" + path, {
@@ -73,10 +73,10 @@ const labels = {
   check_out: "Clock-out time",
 };
 
-function Fields({ names, values = {}, errors = {}, login = false, demo = false, request }) {
+function Fields({ names, values = {}, errors = {}, login = false, demo = false }) {
   const prefix = useId();
 
-  return names.map((name) => name === "content" ? <SopEditor key={name} value={values[name] || ""} error={errors[name]} api={request} sopId={values.sop_id} demo={demo} /> : (
+  return names.map((name) => (
     <label key={name}>
       {labels[name] || name[0].toUpperCase() + name.slice(1)}
 
@@ -143,7 +143,7 @@ function Fields({ names, values = {}, errors = {}, login = false, demo = false, 
   ));
 }
 
-function Form({ names, onSave, button, values, report, demo = false, request }) {
+function Form({ names, onSave, button, values, report, demo = false }) {
   const [busy, setBusy] = useState(false),
     [errors, setErrors] = useState({});
 
@@ -180,7 +180,6 @@ function Form({ names, onSave, button, values, report, demo = false, request }) 
         errors={errors}
         login={button === "Log in"}
         demo={demo}
-        request={request}
       />
 
       <button className="button glass" disabled={busy}>
@@ -645,12 +644,15 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
         </div>
       )}
 
-      {tab === "sops" && (
-        <label>
+      {tab === "sops" && !edit && (
+        <div className="sop-library-controls"><label>
           Search SOPs
           <input name="sop-search" value={search} onChange={(e) => filter(e.target.value)} />
-        </label>
+        </label>{owner && <button className="button glass" onClick={() => setEdit({})}>+ Create SOP</button>}</div>
       )}
+
+      {tab === "sops" && owner && edit && <SopBuilder key={edit.sop_id || "new"} record={edit} api={request} demo={demo}
+        onCancel={() => setEdit(null)} onSaved={title => { setEdit(null); filter(title); reload(n => n + 1); }} />}
 
       {tab === "users" && <label>
         Account status
@@ -661,7 +663,7 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
         </select>
       </label>}
 
-      {ids[tab] && (
+      {ids[tab] && !(tab === "sops" && owner && edit) && (
         <div className="paper">
           {listState === "loading" && <p role="status">Loading records…</p>}
 
@@ -719,7 +721,7 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
 
                   id={r[ids[tab]]}
 
-                  editable={canEdit && (!demo || (owner && tab === "sops"))}
+                  editable={canEdit && tab !== "sops" && !demo}
                   demo={demo}
                   content={tab === "sops" ? r.content : undefined}
                 />
@@ -769,10 +771,9 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
         </div>
       )}
 
-      {forms[tab] && canEdit && (
+      {forms[tab] && canEdit && tab !== "sops" && (
         <div className="paper">
           <h3>{edit ? "Edit record" : "Add record"}</h3>
-          {tab === "sops" && <p className="attachment-hint">Save the SOP, then open Attachments to add media and reference links. Edit the SOP to place saved media under specific steps.</p>}
 
           <Form
             key={tab + String(edit?.[ids[tab]])}
@@ -784,7 +785,6 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
             report={report}
 
             button="Save"
-            request={request}
             demo={demo}
 
             onSave={async (v) => {

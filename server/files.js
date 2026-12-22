@@ -36,6 +36,7 @@ export async function readActivityPhoto(pathname) {
 }
 
 export async function drainDeletes(db, remove = del) {
+  await db.query("DELETE FROM sop WHERE NOT published AND updated_at < now()-interval '1 day'");
   await db.query(
     "DELETE FROM attachments WHERE pathname IS NOT NULL AND NOT ready AND reserved_at < now()-interval '1 hour'",
   );
@@ -63,7 +64,7 @@ export function blobRoutes(db, { loadAttachment = get } = {}) {
       if (!["GET", "HEAD"].includes(req.method) && req.user.role !== "sv_internship")
         reject(403);
       if (
-        !(await db.query("SELECT 1 FROM sop WHERE sop_id=$1", [id])).rows.length
+        !(await db.query("SELECT 1 FROM sop WHERE sop_id=$1 AND (published OR (created_by=$2 AND $3='sv_internship'))", [id, req.user.user_id, req.user.role])).rows.length
       )
         reject(404);
       req.parent = "sop_id";
@@ -99,11 +100,11 @@ export function blobRoutes(db, { loadAttachment = get } = {}) {
       label: z.string().trim().min(1).max(120).default("Video link"),
     }).strict().parse(req.body);
     if (req.parent !== "sop_id") reject(400);
-    await db.query(
-      "INSERT INTO attachments(sop_id,uploaded_by,video_url,filename,media_type,ready) VALUES($1,$2,$3,$4,'text/uri-list',true)",
+    const result = await db.query(
+      "INSERT INTO attachments(sop_id,uploaded_by,video_url,filename,media_type,ready) VALUES($1,$2,$3,$4,'text/uri-list',true) RETURNING attachment_id",
       [req.parentId, req.user.user_id, url, label],
     );
-    res.sendStatus(201);
+    res.status(201).json(result.rows[0]);
   });
   router.post(route + "/grant", async (req, res) => {
     const v = z

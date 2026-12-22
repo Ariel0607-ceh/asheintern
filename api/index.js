@@ -555,7 +555,7 @@ export function createApp(db, store, { loadActivityPhoto = readActivityPhoto, lo
     await pipeline(docx, res.attachment("internship-logbook.docx"));
   });
   app.get("/api/sops", async (req, res) =>
-    res.json((await db.query("SELECT * FROM sop ORDER BY title")).rows),
+    res.json((await db.query("SELECT * FROM sop WHERE published ORDER BY title")).rows),
   );
   app.use("/api/files", blobRoutes(db, { loadAttachment }));
   app.use(["/api/sops", "/api/users"], (req, res, next) =>
@@ -563,23 +563,25 @@ export function createApp(db, store, { loadActivityPhoto = readActivityPhoto, lo
   );
   const procedure = z.object({ title: text, category: text, content: z.string().trim().min(1).max(16000) });
   app.post("/api/sops", async (req, res) => {
-    const v = procedure.parse(req.body);
-    await db.query(
-      "INSERT INTO sop(created_by,title,category,content) VALUES($1,$2,$3,$4)",
-      [req.user.user_id, v.title, v.category, v.content],
+    const v = procedure.extend({ draft: z.boolean().optional() }).parse(req.body);
+    const result = await db.query(
+      "INSERT INTO sop(created_by,title,category,content,published) VALUES($1,$2,$3,$4,$5) RETURNING sop_id",
+      [req.user.user_id, v.title, v.category, v.content, !v.draft],
     );
-    res.sendStatus(201);
+    res.status(201).json(result.rows[0]);
   });
   app.put("/api/sops/:id", async (req, res) => {
     const v = procedure.parse(req.body);
-    await db.query(
-      "UPDATE sop SET title=$1,category=$2,content=$3,updated_at=now() WHERE sop_id=$4",
-      [v.title, v.category, v.content, req.params.id],
+    const result = await db.query(
+      "UPDATE sop SET title=$1,category=$2,content=$3,updated_at=now(),published=true WHERE sop_id=$4 AND (published OR created_by=$5)",
+      [v.title, v.category, v.content, req.params.id, req.user.user_id],
     );
+    if (!result.rowCount) fail(404);
     res.sendStatus(204);
   });
   app.delete("/api/sops/:id", async (req, res) => {
-    await db.query("DELETE FROM sop WHERE sop_id=$1", [req.params.id]);
+    const result = await db.query("DELETE FROM sop WHERE sop_id=$1 AND (published OR created_by=$2)", [req.params.id, req.user.user_id]);
+    if (!result.rowCount) fail(404);
     res.sendStatus(204);
   });
   app.get("/api/users", async (req, res) =>

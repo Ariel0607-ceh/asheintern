@@ -4,7 +4,7 @@ import { ATTACHMENT_LIMITS, MAX_IMAGE_INPUT, MiB, INLINE_MEDIA_TYPES } from "../
 import { AttachmentPreview } from "./SopMedia.jsx";
 import { SopContent } from "./SopContent.jsx";
 
-async function prepare(file, photosOnly) {
+export async function prepareAttachment(file, photosOnly = false) {
   if (!file) throw Error("Choose a file.");
   if (file.type.startsWith("image/")) {
     if (file.size > MAX_IMAGE_INPUT) throw Error("Choose an image of 10 MiB or less before compression.");
@@ -38,6 +38,33 @@ async function prepare(file, photosOnly) {
   return file;
 }
 
+export async function uploadAttachment(api, path, file, demo = false, onProgress = () => {}) {
+  let previewUrl;
+  try {
+    if (demo && INLINE_MEDIA_TYPES.has(file.type)) previewUrl = URL.createObjectURL(file);
+    const grant = await api(path + "/grant", "POST", {
+      filename: file.name, type: file.type, size: file.size,
+      ...(previewUrl ? { preview_url: previewUrl } : {}),
+    });
+    if (!demo && grant.presignedUrl) {
+      const response = await fetch(grant.presignedUrl, {
+        method: "PUT", headers: { "x-vercel-blob-access": "private", "x-content-type": file.type }, body: file,
+      });
+      if (!response.ok) throw Error("Upload failed. Please try again.");
+    } else if (!demo) {
+      await put(grant.pathname, file, {
+        access: "private", token: grant.token, contentType: file.type,
+        onUploadProgress: event => onProgress(Math.round(event.percentage)),
+      });
+    }
+    await api(path + "/" + grant.attachment_id + "/finish", "POST", {});
+    return grant.attachment_id;
+  } catch (error) {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    throw error;
+  }
+}
+
 export function Files({ api, kind, id, editable, demo = false, content }) {
   const [files, setFiles] = useState([]),
     [message, setMessage] = useState(""),
@@ -64,42 +91,12 @@ export function Files({ api, kind, id, editable, demo = false, content }) {
     setBusy(true);
     setProgress(0);
     setMessage("");
-    let previewUrl;
     try {
-      const file = await prepare(
-        form.elements.file.files[0],
-        kind === "activities",
-      );
-      if (demo && kind === "sops" && INLINE_MEDIA_TYPES.has(file.type)) previewUrl = URL.createObjectURL(file);
-      const grant = await api(path + "/grant", "POST", {
-        filename: file.name,
-        type: file.type,
-        size: file.size,
-        ...(previewUrl ? { preview_url: previewUrl } : {}),
-      });
-      if (!demo && grant.presignedUrl) {
-        const response = await fetch(grant.presignedUrl, {
-          method: "PUT",
-          headers: {
-            "x-vercel-blob-access": "private",
-            "x-content-type": file.type,
-          },
-          body: file,
-        });
-        if (!response.ok) throw Error("Upload failed. Please try again.");
-      } else if (!demo) {
-        await put(grant.pathname, file, {
-          access: "private",
-          token: grant.token,
-          contentType: file.type,
-          onUploadProgress: (e) => setProgress(Math.round(e.percentage)),
-        });
-      }
-      await api(path + "/" + grant.attachment_id + "/finish", "POST", {});
+      const file = await prepareAttachment(form.elements.file.files[0], kind === "activities");
+      await uploadAttachment(api, path, file, demo, setProgress);
       setFiles(await api(path));
       form.reset();
     } catch (e) {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
       setMessage(e.message);
     } finally {
       setBusy(false);
