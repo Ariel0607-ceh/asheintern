@@ -518,7 +518,7 @@ export function WorkspaceWalkthrough() {
         await pointAt('.workspace .paper [role="status"]');
       }
       await advance(600);
-      if (id === run.current) setActionText("Step complete · choose Next step or replay.");
+      if (id === run.current) setActionText(stepNumber === flowSteps.length ? "Step complete · replay or choose another role." : "Step complete · choose Next step or replay.");
     } catch (error) {
       if (id === run.current) setActionText(error.message);
     } finally {
