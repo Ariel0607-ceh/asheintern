@@ -1,8 +1,11 @@
 import React, { lazy, Suspense, useEffect, useState, useId, useRef } from "react";
 
 import "./workspace.css";
+import "./portal.css";
 
 import { Files } from "./Files.jsx";
+import { PortalSidebar, PortalHeader, PortalMetrics, PortalEmpty, RecordHeading, SectionIcon } from "./PortalLayout.jsx";
+import { Clock3, FileDown, MailPlus, Search, UserRound, Plus } from "lucide-react";
 const SopBuilder = lazy(() => import("./SopBuilder.jsx").then(({ SopBuilder }) => ({ default: SopBuilder })));
 
 async function api(path, method = "GET", body) {
@@ -400,9 +403,8 @@ const accountRoleLabels = {
   staff: "Staff",
 };
 
-export function Workspace({ request = api, demo = false, initialTab = demo ? "sops" : "attendance" } = {}) {
+export function Workspace({ request = api, demo = false, initialTab = demo ? "sops" : "attendance", tools } = {}) {
   const Container = demo ? "div" : "main";
-  const Title = demo ? "h3" : "h1";
   const [attempt, retry] = useState(0),
     [startupError, setStartupError] = useState(""),
     [listState, setListState] = useState("loading");
@@ -575,50 +577,23 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
   const current = rows.find((row) => row.date === today);
 
   return (
-    <Container id={demo ? undefined : "content"} className="workspace wrap">
-      <div className="spread">
-        <Title className={demo ? "workspace-demo-title" : undefined}>{actor.name}</Title>
-
-        <button
-          disabled={demo}
-          onClick={() => {
+    <Container id={demo ? undefined : "content"} className={`workspace portal-workspace${demo ? " portal-demo" : ""}`}>
+      <div className="portal-layout">
+        <PortalSidebar actor={actor} roleLabel={accountRoleLabels[actor.role]} tabs={tabs} labels={workspaceSectionLabels} tab={tab}
+          onTab={key => { if (tab !== key) setLink(""); open(key); }} dirty={sopDirty} demo={demo} tools={tools}
+          onLogout={() => {
             if (sopDirty && !confirm("You have an unsaved SOP draft. Log out and discard it?")) return;
             change(async () => {
               await request("logout", "POST", {});
               leavingWorkspace.current = true;
               location.assign("/");
             });
-          }}
-        >
-          Log out
-        </button>
-      </div>
-
-      <nav aria-label="Workspace sections">
-        {tabs.map((k) => (
-          <button
-            className="glass"
-
-            aria-pressed={tab === k}
-            data-workspace-tab={k}
-
-            key={k}
-
-            onClick={() => {
-              if (tab !== k) setLink("");
-              open(k);
-            }}
-          >
-            {workspaceSectionLabels[k]}
-            {k === "sops" && sopDirty && <span className="sop-draft-nav-dot" aria-hidden="true" title="Unsaved SOP draft" />}
-          </button>
-        ))}
-      </nav>
-
-      <h2>{workspaceSectionLabels[tab]}</h2>
+          }} />
+      <div className={`portal-content portal-tab-${tab}`}>
+      <PortalHeader actor={actor} roleLabel={accountRoleLabels[actor.role]} tab={tab} sectionLabel={workspaceSectionLabels[tab]} demo={demo} />
 
       {!student && ["attendance", "activities"].includes(tab) && (
-        <label>
+        <div className="portal-student-switch"><div className="portal-student-icon"><UserRound size={22} aria-hidden="true" /></div><label>
           Student
           <select aria-label="Student" value={sid} onChange={(e) => select(e.target.value)}>
             {students.map((s) => (
@@ -627,14 +602,16 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
               </option>
             ))}
           </select>
-        </label>
+        </label><span>{students.length} assigned {students.length === 1 ? "student" : "students"}</span></div>
       )}
 
       {!(demo && tab === "logbook") && <p role="alert">{message}</p>}
 
+      {!showingSopEditor && <PortalMetrics rows={rows} visibleRows={visibleRows} tab={tab} listState={listState} />}
+
       {tab === "attendance" && student && (
         <div className="clock-panel">
-          <h3>Today · Kuala Lumpur</h3>
+          <div className="portal-clock-heading"><Clock3 size={24} aria-hidden="true" /><h3>Today · Kuala Lumpur</h3></div>
 
           <p>
             {current?.check_out
@@ -683,7 +660,7 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
       {tab === "sops" && !showingSopEditor && (
         <div className="sop-library-controls"><label>
           Search SOPs
-          <input name="sop-search" value={search} onChange={(e) => filter(e.target.value)} />
+          <span className="portal-search-field"><Search size={19} aria-hidden="true" /><input name="sop-search" placeholder="Search by title, category or keyword" value={search} onChange={(e) => filter(e.target.value)} /></span>
         </label>{owner && <button className="button glass" onClick={() => sopDraft ? setSopEditorOpen(true) : openSopEditor({})}>{sopDraft ? "Resume draft" : "+ Create SOP"}</button>}</div>
       )}
 
@@ -699,7 +676,7 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
           onDirtyChange={setSopDirty} onCancel={() => setSopEditorOpen(false)} onSaved={title => { clearSopDraft(); filter(title); reload(n => n + 1); }} />
       </Suspense>}
 
-      {tab === "users" && <label>
+      {tab === "users" && <label className="portal-account-filter">
         Account status
         <select aria-label="Account status" value={accountStatus} onChange={event => setAccountStatus(event.target.value)}>
           <option value="active">Active accounts</option>
@@ -709,7 +686,8 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
       </label>}
 
       {ids[tab] && !showingSopEditor && (
-        <div className="paper">
+        <div className={`paper portal-record-list ${tab === "sops" ? "portal-sop-list" : ""}`}>
+          <div className="portal-list-heading"><div><h3>{tab === "sops" ? "Procedures" : tab === "users" ? "Account directory" : tab === "activities" ? "Activity records" : "Attendance history"}</h3><small>{listState === "ready" ? `${visibleRows.length} ${visibleRows.length === 1 ? "record" : "records"}` : "Loading records"}</small></div><SectionIcon tab={tab} /></div>
           {listState === "loading" && <p role="status">Loading records…</p>}
 
           {listState === "error" && (
@@ -717,44 +695,16 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
           )}
 
           {listState === "ready" && !visibleRows.length && (
-            <p role="status">
+            <PortalEmpty>
               {tab === "users" ? "No accounts match this status." : rows.length
                 ? "No SOPs match your search."
                 : "No records to show."}
-            </p>
+            </PortalEmpty>
           )}
 
           {visibleRows.map((r) => (
             <article key={r[ids[tab]]}>
-              <h3>{r.title || r.name || r.date}</h3>
-
-              {tab === "sops" ? <>
-                <p className="sop-category">{r.category}</p>
-              </> : <p>
-                {tab === "attendance"
-                  ? [
-                      r.time_source,
-                      r.status,
-                      r.check_in,
-                      r.check_out,
-                      r.remarks,
-                    ]
-
-                      .filter(Boolean)
-
-                      .join(" · ")
-                  : tab === "activities"
-                    ? [r.date, r.hours_spent + " h", r.description].join(" · ")
-                    : tab === "users"
-                      ? [
-                          r.email,
-
-                          accountRoleLabels[r.role] || r.role,
-
-                          r.deactivated_at ? "Inactive" : "Active",
-                        ].join(" · ")
-                      : ""}
-              </p>}
+              <RecordHeading record={r} tab={tab} roleLabel={accountRoleLabels[r.role] || r.role} />
 
               {r.edited && <small>Edited</small>}
 
@@ -820,8 +770,8 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
       )}
 
       {forms[tab] && canEdit && tab !== "sops" && (
-        <div className="paper">
-          <h3>{edit ? "Edit record" : "Add record"}</h3>
+        <div className="paper portal-form-card">
+          <div className="portal-form-heading"><span><Plus size={23} aria-hidden="true" /></span><h3>{edit ? "Edit record" : "Add record"}</h3></div>
 
           <Form
             key={tab + String(edit?.[ids[tab]])}
@@ -859,7 +809,7 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
       )}
 
       {tab === "logbook" && (
-        <form action={demo ? undefined : "/api/" + base + "logbook"} onSubmit={demo ? (event) => {
+        <div className="paper portal-action-card"><div className="portal-form-heading"><span><FileDown size={25} aria-hidden="true" /></span><div><h3>Export internship logbook</h3><p>Choose the dates to include in your editable Word document.</p></div></div><form action={demo ? undefined : "/api/" + base + "logbook"} onSubmit={demo ? (event) => {
           event.preventDefault();
           report("Sample date range selected. Sign in to download your own Word logbook.");
         } : undefined}>
@@ -875,11 +825,11 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
 
           <button className="button glass">Download Word document</button>
           {demo && message && <p role="status">{message}</p>}
-        </form>
+        </form></div>
       )}
 
       {(tab === "invite" || tab === "staff-invitations") && (
-        <>
+        <div className="paper portal-action-card"><div className="portal-form-heading"><span><MailPlus size={25} aria-hidden="true" /></span><div><h3>{tab === "invite" ? "Invite your university supervisor" : "Invite staff"}</h3><p>Share a secure single-use invitation link.</p></div></div>
           {tab === "staff-invitations" && (
             <p>Invite a staff member to read SOPs and open their attachments. Share the single-use link with the person whose email you enter.</p>
           )}
@@ -919,8 +869,10 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
               </button>
             </label>
           )}
-        </>
+        </div>
       )}
+      </div>
+      </div>
     </Container>
   );
 }

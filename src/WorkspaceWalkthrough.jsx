@@ -316,6 +316,14 @@ export function WorkspaceWalkthrough() {
       }
       if (!element || id !== run.current) return;
       let rect = element.getBoundingClientRect();
+      const nav = element.closest(".portal-sidebar nav");
+      if (nav) {
+        const navBounds = nav.getBoundingClientRect();
+        if (rect.left < navBounds.left || rect.right > navBounds.right) {
+          nav.scrollLeft += rect.left - navBounds.left - 8;
+          rect = element.getBoundingClientRect();
+        }
+      }
       const bounds = viewport.current.getBoundingClientRect();
       if (rect.top < bounds.top || rect.bottom > bounds.bottom)
         viewport.current.scrollTop += rect.top - bounds.top - 35;

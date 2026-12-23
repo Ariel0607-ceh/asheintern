@@ -24,6 +24,7 @@
     "express-session": "^1.19.0",
     "helmet": "^9.0.0",
     "jszip": "^3.10.2",
+    "lucide-react": "^1.95.0",
     "passport": "^0.7.0",
     "passport-local": "^1.0.0",
     "pg": "^8.23.1",

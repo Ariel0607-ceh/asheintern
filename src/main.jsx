@@ -54,7 +54,7 @@ function Header({ landing = false, privacy = false }) {
 const path = window.location.pathname.replace(/\/$/, '') || '/';
 const privacy = path === '/privacy.html';
 const initialTab = new URLSearchParams(window.location.search).get('view') === 'sops' ? 'sops' : 'attendance';
-const content = path === '/' ? <><Header landing/><Landing footerBrand={<Wordmark/>} installButton={<InstallButton/>}/></> : path==='/workspace'?<><header><div className="wrap mast"><Wordmark/><InstallButton/><a href="/privacy.html">Privacy notice</a></div></header><Workspace initialTab={initialTab}/></>:['/login','/signup','/invite','/staff-invite','/forgot-password','/reset-password'].includes(path)
+const content = path === '/' ? <><Header landing/><Landing footerBrand={<Wordmark/>} installButton={<InstallButton/>}/></> : path==='/workspace'?<Workspace initialTab={initialTab} tools={<><InstallButton/><a href="/privacy.html">Privacy notice</a></>}/>:['/login','/signup','/invite','/staff-invite','/forgot-password','/reset-password'].includes(path)
   ? <><Header/><Account path={path}/></> : <main id="content" className="wrap entry"><h1>Page unavailable</h1><a className="button glass" href="/">Return to AsheIntern</a></main>;
 if (privacy) {
   createRoot(document.getElementById('privacy-header')).render(<Header landing privacy/>);

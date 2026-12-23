@@ -233,6 +233,9 @@
 .demo-live-viewport .workspace-demo-title { overflow-wrap: anywhere; }
 .demo-live-viewport .workspace h2 { margin-top: 1rem; }
 .demo-live-viewport .workspace nav { margin-top: .85rem; }
+.demo-live-viewport .workspace.portal-workspace { width: 100%; padding: 0 !important; }
+.demo-live-viewport .portal-workspace .portal-sidebar nav { margin-top: 0; }
+.demo-live-viewport .portal-workspace .portal-section-heading h2 { margin-top: 0; }
 .walkthrough-pointer {
   position: absolute;
   inset: 0 auto auto 0;

@@ -1,5 +1,13 @@
 # AsheIntern · Shift
 
+## Workspace refresh · 23 December 2026
+
+The authenticated workspace uses an enterprise portal layout with a Midnight-to-indigo navigation rail, the approved AsheIntern wordmark and gold selected-state controls. A gradient profile panel establishes the signed-in user's name, role and local date. The workspace surface uses cool paper-grey backgrounds, white record cards, restrained shadows, and consistent Lucide navigation and record icons. Every section has its own title, brief task description and relevant controls. Attendance, activities, SOPs and account directories show summary cards calculated from the actual loaded records. Supervisors review an explicitly selected assigned student; students see their own clock and activity tools; staff have the SOP-only navigation.
+
+At wide widths the navigation rail is sticky and the content uses fluid columns, including paired attendance history and clock controls for students and paired activity records and entry form. At narrow widths the same navigation becomes a scrollable horizontal row, while record cards and forms stack. The SOP editor, unsaved-draft handling and media previews remain available through the shared components. The public walkthrough embeds this same portal with fictional records and scrolls the visible navigation to its cursor target. The landing and account-entry screens retain their public brand presentation.
+
+Visual references for the layout and component hierarchy include [shadcn/ui dashboard blocks](https://ui.shadcn.com/blocks/dashboard), [shadcn-admin](https://github.com/satnaing/shadcn-admin) and [Square UI](https://github.com/zerostaticthemes/square-ui). The portal's layout, records and brand styling are implemented in AsheIntern's existing React application.
+
 Approved direction B, 11 December 2026. On the student’s Today screen, the first glance should answer two questions. When did I check in? What can I do next? The midnight clock panel pairs the server-recorded time with one gold action. Activities sit on a white reading surface alongside or below it. On supervisor screens the student and their records take priority.
 
 The supplied AsheIntern wordmark has a transparent background in the public masthead and footer. The browser tab and installed app use the supplied gold cap and letter icon.
