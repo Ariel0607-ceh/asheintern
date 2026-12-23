@@ -13,7 +13,7 @@ const copy = {
   activities: "Document daily work, hours and supporting evidence.",
   sops: "Find company procedures, training materials and reference files.",
   logbook: "Create an editable Word logbook for your internship records.",
-  invite: "Connect with your academic or university supervisor.",
+  invite: "Connect with your university supervisor.",
   "staff-invitations": "Give invited staff secure access to company procedures.",
   users: "Review and manage registered workspace accounts.",
 };
@@ -74,12 +74,31 @@ export function PortalMetrics({ rows, visibleRows, tab, listState }) {
   return <div className="portal-metrics">{stats.map(([Icon,label,value,tone])=><div className={`portal-metric ${tone}`} key={label}><span className="portal-metric-icon"><Icon size={19} strokeWidth={1.8} aria-hidden="true" /></span><div><span>{label}</span><strong>{value}</strong></div></div>)}</div>;
 }
 
+const weekdayFormat = new Intl.DateTimeFormat("en-MY", { weekday: "long", timeZone: "UTC" });
+const monthFormat = new Intl.DateTimeFormat("en-MY", { month: "long", year: "numeric", timeZone: "UTC" });
+
+export function RecordList({ rows, tab, children }) {
+  if (tab !== "attendance") return rows.map(children);
+  const months = new Map();
+  for (const record of [...rows].sort((a, b) => b.date.localeCompare(a.date))) {
+    const month = record.date.slice(0, 7);
+    if (!months.has(month)) months.set(month, []);
+    months.get(month).push(record);
+  }
+  return <div className="attendance-months">{[...months].map(([month, records], index) => (
+    <details className="attendance-month" key={month} open={index === 0}>
+      <summary><span className="attendance-month-icon"><CalendarDays size={20} aria-hidden="true" /></span><span className="attendance-month-name">{monthFormat.format(new Date(`${month}-01T00:00:00Z`))}<small>{records.length} {records.length === 1 ? "record" : "records"}</small></span><ChevronRight className="attendance-month-chevron" size={20} aria-hidden="true" /></summary>
+      <div className="attendance-month-records">{records.map(children)}</div>
+    </details>
+  ))}</div>;
+}
+
 export function RecordHeading({ record, tab, roleLabel }) {
   const r = record;
   const time = value => value ? String(value).slice(0,5) : "—";
   const status = r.status?.toLowerCase();
   if(tab === "attendance") return <>
-    <div className="portal-record-heading"><div className="portal-record-icon"><CalendarCheck size={21} aria-hidden="true" /></div><div><h3>{r.date}</h3><small>{r.time_source || "Attendance record"}</small></div><span className={`portal-pill ${status || "neutral"}`}>{r.status || "Recorded"}</span></div>
+    <div className="portal-record-heading"><div className="portal-record-icon"><CalendarCheck size={21} aria-hidden="true" /></div><div><div className="attendance-date"><h3>{r.date}</h3><span className="attendance-weekday">{weekdayFormat.format(new Date(`${r.date}T00:00:00Z`))}</span></div><small>{r.time_source || "Attendance record"}</small></div><span className={`portal-pill ${status || "neutral"}`}>{r.status || "Recorded"}</span></div>
     <div className="portal-attendance-values"><div><span>Clock in</span><strong>{time(r.check_in)}</strong></div><div><span>Clock out</span><strong>{time(r.check_out)}</strong></div></div>{r.remarks && <p className="portal-record-description">{r.remarks}</p>}
   </>;
   if(tab === "activities") return <><div className="portal-record-heading"><div className="portal-record-icon"><ClipboardList size={21} aria-hidden="true" /></div><div><h3>{r.title}</h3><small>{r.date}</small></div><span className="portal-pill hours"><Clock3 size={14} aria-hidden="true" />{r.hours_spent} h</span></div><p className="portal-record-description">{r.description}</p></>;

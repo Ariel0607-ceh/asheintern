@@ -17,14 +17,14 @@ const features = [
   {
     icon: "document",
     title: "Share progress and submit",
-    text: "Invite your academic supervisor, let your internship supervisor review your records, and export an editable Word logbook with photos under the right activities.",
+    text: "Invite your university supervisor, let your Ashe supervisor review your records, and export an editable Word logbook with photos under the right activities.",
   },
 ];
 
 const roles = [
   [GraduationCap, "Student", "Clock in and clock out, record your work, read the company SOPs, and download your own editable Word logbook."],
-  [Users, "Academic supervisor", "Accept a student’s invitation to review their attendance and daily activities. You can also read the company SOPs."],
-  [BriefcaseBusiness, "Internship supervisor", "Maintain the SOP library, invite staff, review student records, and deactivate accounts when access ends."],
+  [Users, "University supervisor", "Accept a student’s invitation to review their attendance and daily activities. You can also read the company SOPs."],
+  [BriefcaseBusiness, "Ashe supervisor", "Maintain the SOP library, invite staff, review student records, and deactivate accounts when access ends."],
   [ShieldCheck, "Staff", "Accept an invitation to read company procedures and open supporting files in the SOP library."],
 ];
 

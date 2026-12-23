@@ -28,11 +28,11 @@ function sampleWorkspace(role, profiles, records) {
     if (role === "staff" && (method !== "GET" || !/^(me|sops|files\/sops\/\d+)$/.test(path)))
       throw Error("Staff accounts can only read company procedures.");
     if (role === "sv_academic" && method !== "GET")
-      throw Error("Academic supervisors can only review student records.");
+      throw Error("University supervisors can only review student records.");
     if (method === "GET") {
       if (path === "me") return {
         user_id: { student: 1, sv_internship: 2, staff: 3, sv_academic: 4 }[role],
-        name: { student: "Sample student", sv_internship: "Sample internship supervisor", staff: staff.name, sv_academic: academic.name }[role],
+        name: { student: "Sample student", sv_internship: "Sample Ashe supervisor", staff: staff.name, sv_academic: academic.name }[role],
         role,
       };
       if (path === "students") return [{ student_id: 1, name: "Sample student" }];
@@ -113,10 +113,13 @@ function sampleWorkspace(role, profiles, records) {
 function sampleRequests() {
   const profiles = {
     staff: { name: "Sample staff", email: sampleEmail, password: samplePassword },
-    academic: { name: "Sample academic supervisor", email: academicEmail, password: samplePassword, signedIn: false },
+    academic: { name: "Sample university supervisor", email: academicEmail, password: samplePassword, signedIn: false },
   };
   const previousDay = new Date(day() + "T00:00:00Z");
   previousDay.setUTCDate(previousDay.getUTCDate() - 1);
+  const previousMonth = new Date(day().slice(0, 7) + "-01T00:00:00Z");
+  previousMonth.setUTCDate(0);
+  if (previousMonth.getTime() === previousDay.getTime()) previousMonth.setUTCDate(0);
   const records = {
     sops: sampleSops.map(sop => ({ ...sop })),
     nextSopId: 4,
@@ -132,7 +135,7 @@ function sampleRequests() {
     attendance: [{
       attendance_id: 1, date: previousDay.toISOString().slice(0, 10), status: "Present",
       check_in: "08:30", check_out: "17:30", time_source: "Server clock",
-    }],
+    }, { attendance_id: 3, date: previousMonth.toISOString().slice(0, 10), status: "Late", check_in: "09:05", check_out: "17:30", time_source: "Server clock" }],
     activities: [{
       activity_id: 1, date: day(), title: "Review book orders",
       description: "Matched the order list against stock records.", hours_spent: 1,
@@ -165,6 +168,12 @@ function sampleRequests() {
     academicAccount: account(profiles.academic, "accept"),
     dispose() { for (const files of records.attachments.values()) releasePreviews(files); },
     resetExample(tab) {
+      if (tab === "attendance") {
+        const index = records.attendance.findIndex(row => row.date === day());
+        if (index < 0) return false;
+        records.attendance.splice(index, 1);
+        return true;
+      }
       if (tab === "owner-create") {
         const index = records.sops.findIndex(sop => sop.title === createTitle);
         if (index < 0) return false;
@@ -196,29 +205,29 @@ function sampleRequests() {
 
 const steps = [
   { tab: "sops", title: "Find a company procedure", text: "Search the SOP library by task or category, then read the procedure on the page." },
-  { tab: "attendance", title: "Record your attendance", text: "Choose an attendance status and clock in. The workspace shows your recorded time and lets you clock out." },
+  { tab: "attendance", title: "Record your attendance", text: "Choose a status and clock in, then clock out. Open a previous month's attendance tray to review dates and weekdays." },
   { tab: "activities", title: "Save a daily activity", text: "Enter the date, task, description, and hours. You can attach photos to saved activities in your account." },
   { tab: "logbook", title: "Choose your export dates", text: "Select a date range for an editable Word logbook with your attendance, activities, and photos." },
   { tab: "staff-invitations", flow: "staff", role: "sv_internship", title: "Invite a staff member", text: "Open Invite staff, enter their email, create an invitation and copy the single-use link to share with them." },
   { tab: "staff-accept", flow: "staff", role: "staff", account: "staff", label: "Accept invitation", title: "Create the staff account", text: "Open the invitation, enter a name and password, then log in with the invited email." },
   { tab: "staff-sops", flow: "staff", role: "staff", label: "Staff SOP access", title: "Read company procedures", text: "Staff land in the SOP library. Search a procedure, see images and watch videos under the relevant steps. Extra reference files are available in Attachments." },
-  { tab: "invite", flow: "academic", role: "student", label: "Invite supervisor", title: "Invite your academic supervisor", text: "Open Academic supervisor, enter their email and create an invitation. Copy the link and send it directly to your supervisor, for example through WhatsApp." },
-  { tab: "academic-accept", flow: "academic", role: "sv_academic", account: "academic", workspaceTab: "attendance", label: "Accept invitation", title: "Accept the academic invitation", text: "New supervisors create an account and sign in. An existing supervisor can log in and accept the invitation using the account they already have." },
-  { tab: "academic-attendance", flow: "academic", role: "sv_academic", workspaceTab: "attendance", label: "Review attendance", title: "Review a student’s attendance", text: "Open Attendance and select the linked student to review their attendance status, clock-in and clock-out times." },
-  { tab: "academic-activities", flow: "academic", role: "sv_academic", workspaceTab: "activities", label: "Review activities", title: "Review a student’s daily activities", text: "Open Daily activities to read the student’s tasks, hours, descriptions and photos. Linked student records are read-only for academic supervisors." },
+  { tab: "invite", flow: "academic", role: "student", label: "Invite supervisor", title: "Invite your university supervisor", text: "Open University supervisor, enter their email and create an invitation. Copy the link and send it directly to your supervisor, for example through WhatsApp." },
+  { tab: "academic-accept", flow: "academic", role: "sv_academic", account: "academic", workspaceTab: "attendance", label: "Accept invitation", title: "Accept the university invitation", text: "New supervisors create an account and sign in. An existing supervisor can log in and accept the invitation using the account they already have." },
+  { tab: "academic-attendance", flow: "academic", role: "sv_academic", workspaceTab: "attendance", label: "Review attendance", title: "Review a student’s attendance", text: "Open Attendance, select the linked student and expand a month to review weekdays, status and clock times." },
+  { tab: "academic-activities", flow: "academic", role: "sv_academic", workspaceTab: "activities", label: "Review activities", title: "Review a student’s daily activities", text: "Open Daily activities to read the student’s tasks, hours, descriptions and photos. Linked student records are read-only for university supervisors." },
   { tab: "owner-create", flow: "supervisor", role: "sv_internship", workspaceTab: "sops", label: "Create SOP", title: "Create a company procedure", text: "Choose Create SOP, type and format instructions, switch to Accounts and return to the retained draft. Drag the step handles to arrange the procedure before saving." },
   { tab: "owner-edit", flow: "supervisor", role: "sv_internship", workspaceTab: "sops", label: "Edit SOP", title: "Keep procedures up to date", text: "Find a procedure, choose Edit, update the instructions and save the changes." },
   { tab: "owner-files", flow: "supervisor", role: "sv_internship", workspaceTab: "sops", label: "Add step media", title: "Illustrate procedure steps", text: "Open Edit, add an image or video directly to its step, and add a YouTube link to another step. Preview and save everything together." },
   { tab: "owner-delete", flow: "supervisor", role: "sv_internship", workspaceTab: "sops", label: "Delete SOP", title: "Remove an outdated procedure", text: "Find the procedure, choose Delete and confirm. Deleting an SOP also removes its saved attachments." },
-  { tab: "owner-attendance", flow: "supervisor", role: "sv_internship", workspaceTab: "attendance", label: "Review attendance", title: "Review intern attendance", text: "Open Attendance and select an assigned student to review their status and recorded clock-in and clock-out times." },
+  { tab: "owner-attendance", flow: "supervisor", role: "sv_internship", workspaceTab: "attendance", label: "Review attendance", title: "Review intern attendance", text: "Open Attendance, select an assigned student and expand a month to review weekdays, status and clock times." },
   { tab: "owner-activities", flow: "supervisor", role: "sv_internship", workspaceTab: "activities", label: "Review activities", title: "Review intern activities", text: "Open Daily activities and select an assigned student to review tasks, hours, descriptions and photos." },
 ];
 const flows = [
-  ["internship", "Internship"], ["supervisor", "Internship supervisor"], ["academic", "Academic / University supervisor"], ["staff", "Staff onboarding"],
+  ["internship", "Student"], ["supervisor", "Ashe supervisor"], ["academic", "University supervisor"], ["staff", "Staff"],
 ];
 const tabFor = step => step.workspaceTab || (step.role === "staff" ? "sops" : step.tab);
-const travelTime = 850;
-const actionPause = 330;
+const travelTime = 1000;
+const actionPause = 480;
 
 function setInput(input, value) {
   if (input.isContentEditable) {
@@ -267,19 +276,23 @@ export function WorkspaceWalkthrough() {
   const [previewRevision, revisePreview] = useState(0);
   const [cursor, setCursor] = useState(null);
   const [playing, setPlaying] = useState(false);
+  const [actionText, setActionText] = useState("");
   const frame = useRef(null);
   const viewport = useRef(null);
   const run = useRef(0);
+  const highlighted = useRef(null);
   const step = steps[index];
   const flow = step.flow || "internship";
+  const flowSteps = steps.map((item, i) => ({ item, i })).filter(({ item }) => (item.flow || "internship") === flow);
+  const stepNumber = flowSteps.findIndex(({ i }) => i === index) + 1;
   const role = step.role || "student";
   const accepting = Boolean(step.account);
   const showingAccount = accepting && onboardingStage !== "workspace";
   const workspaceTab = tabFor(step);
   const profile = accepting ? requests.profiles[step.account] : null;
   const windowTitle = showingAccount
-    ? `${step.account === "staff" ? "Staff" : "Academic supervisor"} ${onboardingStage === "invite" ? "invitation" : "login"}`
-    : { student: "Student workspace", sv_internship: "Internship supervisor workspace", staff: "Staff workspace", sv_academic: "Academic supervisor workspace" }[role];
+    ? `${step.account === "staff" ? "Staff" : "University supervisor"} ${onboardingStage === "invite" ? "invitation" : "login"}`
+    : { student: "Student workspace", sv_internship: "Ashe supervisor workspace", staff: "Staff workspace", sv_academic: "University supervisor workspace" }[role];
 
   useEffect(() => () => { run.current += 1; requests.dispose(); }, [requests]);
 
@@ -287,6 +300,9 @@ export function WorkspaceWalkthrough() {
     run.current += 1;
     setPlaying(false);
     setCursor(null);
+    highlighted.current?.removeAttribute("data-demo-target");
+    highlighted.current = null;
+    setActionText("");
   }
 
   function choose(next) {
@@ -294,8 +310,6 @@ export function WorkspaceWalkthrough() {
     setIndex(next);
     setOnboardingStage("invite");
     viewport.current.scrollTop = 0;
-    if (!showingAccount && !steps[next].account && (steps[next].role || "student") === role)
-      viewport.current.querySelector(`[data-workspace-tab="${tabFor(steps[next])}"]`)?.click();
   }
 
   async function play() {
@@ -303,20 +317,22 @@ export function WorkspaceWalkthrough() {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const advance = (ms) => new Promise((resolve) => setTimeout(resolve, reduced ? Math.min(ms, 180) : ms));
     setPlaying(true);
+    setActionText("Opening the sample screen…");
     viewport.current.scrollTop = 0;
     if (accepting) setOnboardingStage("invite");
     setCursor({ x: 20, y: 63, click: false });
     const previewBounds = frame.current.getBoundingClientRect();
     if (previewBounds.top > innerHeight - 160 || previewBounds.bottom < 0) frame.current.scrollIntoView({ block: "start", behavior: "instant" });
-    const pointAt = async (find, action) => {
+    const pointAt = async (find, action, caption) => {
       let element;
       for (let tries = 0; tries < 90 && id === run.current; tries += 1) {
         element = typeof find === "function" ? find() : [...viewport.current.querySelectorAll(find)].find(item => !item.closest("[hidden]"));
-        if (element?.closest("[hidden]")) element = null;
+        if (element?.closest("[hidden]") || !element?.getClientRects().length) element = null;
         if (element) break;
         await new Promise(resolve => setTimeout(resolve, 55));
       }
-      if (!element || id !== run.current) return;
+      if (id !== run.current) return;
+      if (!element) throw Error("The sample control could not be reached. Replay this step to try again.");
       let rect = element.getBoundingClientRect();
       const nav = element.closest(".portal-sidebar nav");
       if (nav) {
@@ -335,6 +351,12 @@ export function WorkspaceWalkthrough() {
         x: Math.max(bounds.left + 10, Math.min(rect.left + Math.min(rect.width / 2, 56), bounds.right - 25)) - stage.left,
         y: Math.max(bounds.top + 8, Math.min(rect.top + Math.min(rect.height / 2, 35), bounds.bottom - 28)) - stage.top,
       };
+      highlighted.current?.removeAttribute("data-demo-target");
+      highlighted.current = element;
+      element.setAttribute("data-demo-target", "true");
+      const label = element.getAttribute("aria-label") || element.closest("label")?.textContent?.trim() || element.textContent?.trim() || element.getAttribute("name")?.replaceAll("_", " ") || "this field";
+      const verb = element.matches("input:not([readonly]),textarea,[contenteditable=true]") ? "Enter" : action ? "Select" : "Review";
+      setActionText(caption || `${verb} ${label.replace(/\s+/g, " ").slice(0, 65)}`);
       setCursor({ ...position, moving: !reduced, click: false });
       await advance(travelTime);
       if (id !== run.current) return;
@@ -397,21 +419,21 @@ export function WorkspaceWalkthrough() {
     }
     const saveRecord = () => pointAt(() => builderButton("Save SOP"), click);
     try {
-      const reset = requests.resetExample(step.tab);
-      if (reset || ["owner-create", "owner-edit", "owner-files"].includes(step.tab)) {
-        revisePreview(revision => revision + 1);
-        await advance(100);
-      }
+      requests.resetExample(step.tab);
+      revisePreview(revision => revision + 1);
+      await advance(180);
       if (!accepting) await pointAt(`[data-workspace-tab="${workspaceTab}"]`, click);
       if (step.tab === "sops") {
         await pointAt('input[name="sop-search"]', type("Order processing"));
         await pointAt(".workspace article h3");
       } else if (step.tab === "attendance") {
-        await pointAt('.clock-panel select[name="status"]');
+        await pointAt('.clock-panel select[name="status"]', element => { element.value = "Present"; element.dispatchEvent(new Event("change", { bubbles: true })); }, "Choose Present as your attendance status");
         const clockIn = () => [...viewport.current.querySelectorAll(".clock-panel button")]
           .find((button) => button.textContent.trim() === "Clock in");
-        await pointAt(() => clockIn() ?? viewport.current.querySelector(".recorded-time"),
-          (element) => { if (element === clockIn()) click(element); });
+        await pointAt(clockIn, click, "Clock in to record your start time");
+        await pointAt(() => [...viewport.current.querySelectorAll(".clock-panel button")].find(button => button.textContent.trim() === "Clock out"), click, "Clock out to record your finish time");
+        await pointAt(() => viewport.current.querySelector(".attendance-month:not([open]) > summary"), click, "Expand a previous month of attendance history");
+        await pointAt(() => viewport.current.querySelector(".attendance-month:last-child[open] .attendance-weekday"), undefined, "Review the date and weekday");
       } else if (step.tab === "activities") {
         for (const [field, value] of [["date", day()], ["title", "Check incoming orders"], ["description", "Reviewed quantities before confirming the delivery."], ["hours_spent", "1"]])
           await pointAt(`[name="${field}"]`, type(value));
@@ -428,7 +450,7 @@ export function WorkspaceWalkthrough() {
         await pointAt(() => [...viewport.current.querySelectorAll(".workspace button")]
           .find(button => button.textContent.trim() === "Copy link"), click);
       } else if (accepting) {
-        await pointAt('input[name="name"]', type(step.account === "academic" ? "Sample academic supervisor" : "Sample staff"));
+        await pointAt('input[name="name"]', type(step.account === "academic" ? "Sample university supervisor" : "Sample staff"), "Enter the invited person's name");
         await pointAt('input[name="password"]', type(samplePassword));
         await pointAt(".workspace form .button", click);
         await pointAt('input[name="email"]', type(profile.email));
@@ -441,7 +463,8 @@ export function WorkspaceWalkthrough() {
         await pointAt(".workspace article .sop-content img");
         await pointAt(".workspace article .sop-content .youtube-play", click);
       } else if (["academic-attendance", "academic-activities", "owner-attendance", "owner-activities"].includes(step.tab)) {
-        await pointAt(".workspace label select");
+        await pointAt('select[aria-label="Student"]', undefined, "Select the assigned sample student");
+        if (workspaceTab === "attendance") await pointAt(() => viewport.current.querySelector(".attendance-month:not([open]) > summary"), click, "Expand a previous month of attendance history");
         await pointAt(".workspace article h3");
         if (workspaceTab === "activities") {
           await pointAt(() => article("Review book orders")?.querySelector("details:not([open]) summary"), click);
@@ -494,11 +517,16 @@ export function WorkspaceWalkthrough() {
         await pointAt(() => articleButton(deleteTitle, "Delete SOP"), click);
         await pointAt('.workspace .paper [role="status"]');
       }
-      await advance(500);
+      await advance(600);
+      if (id === run.current) setActionText("Step complete · choose Next step or replay.");
+    } catch (error) {
+      if (id === run.current) setActionText(error.message);
     } finally {
       if (id === run.current) {
         setPlaying(false);
-        setCursor(null);
+        highlighted.current?.removeAttribute("data-demo-target");
+        highlighted.current = null;
+        setCursor(value => value && { ...value, moving: false, click: false });
       }
     }
   }
@@ -520,11 +548,12 @@ export function WorkspaceWalkthrough() {
               ))}
             </div>
             <ol className="demo-steps" aria-label="Walkthrough steps">
-              {steps.map((item, i) => (item.flow || "internship") === flow && (
-                <li key={item.tab}><button type="button" className="glass" aria-current={index === i ? "step" : undefined} onClick={() => choose(i)}>{item.label || workspaceSectionLabels[item.tab]}</button></li>
+              {flowSteps.map(({ item, i }, number) => (
+                <li key={item.tab}><button type="button" className="glass" aria-current={index === i ? "step" : undefined} onClick={() => choose(i)}><span className="demo-step-number" aria-hidden="true">{number + 1}</span>{item.label || workspaceSectionLabels[item.tab]}</button></li>
               ))}
             </ol>
             <div className="demo-instructions" aria-live="polite">
+              <div className="demo-step-progress">Step {stepNumber} of {flowSteps.length}<span aria-hidden="true" style={{ "--step-progress": `${stepNumber / flowSteps.length * 100}%` }} /></div>
               <h3>{step.title}</h3>
               <p>{step.text}</p>
               {accepting && <p>Try the sample email <strong>{profile.email}</strong>{step.account === "academic" && <>. For an existing sample account, use <strong>{samplePassword}</strong></>}.</p>}
@@ -535,6 +564,7 @@ export function WorkspaceWalkthrough() {
           </div>
           <div className="demo-workspace demo-live" ref={frame} aria-label={`${windowTitle} with sample data`}>
             <div className="demo-window-bar"><span>{windowTitle}</span><span>Sample data</span></div>
+            <div className="demo-action-caption" role="status"><span aria-hidden="true" className={playing ? "demo-action-dot active" : "demo-action-dot"}/>{actionText || "Ready · play the demonstration or try the controls."}</div>
             <div className="demo-live-viewport" ref={viewport} tabIndex={0} aria-label="Scrollable workspace preview">
               {showingAccount ? (
                 <Account key={onboardingStage} path={onboardingStage === "invite" ? (step.account === "staff" ? "/staff-invite" : "/invite") : "/login"}
@@ -545,11 +575,14 @@ export function WorkspaceWalkthrough() {
                     viewport.current.scrollTop = 0;
                   }} />
               ) : (
-                <Workspace key={`${role}-${previewRevision}`} request={requests[role]} demo initialTab={workspaceTab} />
+                <Workspace key={`${role}-${step.tab}-${previewRevision}`} request={requests[role]} demo initialTab={workspaceTab} />
               )}
             </div>
+            <div className="demo-step-actions"><button type="button" className="glass" disabled={playing || stepNumber === 1} onClick={() => choose(flowSteps[stepNumber - 2].i)}>‹ Previous</button><button type="button" className="glass demo-frame-play" aria-label={playing ? "Stop this step" : "Play this step"} onClick={playing ? stop : play}>{playing ? "Stop" : "Play"}</button><button type="button" className="glass" disabled={playing || stepNumber === flowSteps.length} onClick={() => choose(flowSteps[stepNumber].i)}>Next step ›</button></div>
             {cursor && <div className="walkthrough-pointer" aria-hidden="true" data-moving={Boolean(cursor.moving)}
               style={{ "--cursor-x": `${cursor.x}px`, "--cursor-y": `${cursor.y}px`, "--cursor-travel": `${travelTime}ms` }}>
+              <span className="walkthrough-trail" />
+              <span className="walkthrough-trail" />
               <span className="walkthrough-trail" />
               <span className="walkthrough-trail" />
               <span className="walkthrough-cursor" data-click={cursor.click}>

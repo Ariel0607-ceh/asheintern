@@ -61,7 +61,7 @@
 .transition-brand { position:relative; display:grid;place-items:center;width:106px;height:106px; border-radius:28px; background:#ffffff10; border:1px solid #ffffff2a; box-shadow:0 16px 40px #05041862; }
 .transition-brand img { width:72px; height:72px; border-radius:16px; }
 .transition-orbit { position:absolute; inset:-9px; border:1px solid #ffffff25; border-radius:34px; }
-.transition-orbit:after { content:""; position:absolute; width:10px;height:10px;border-radius:50%; background:var(--gold); box-shadow:0 0 16px #ffdc24b8; top:-5px; left:50%; }
+.transition-orbit:after { content:""; position:absolute; width:10px;height:10px;border-radius:50%; background:var(--gold); box-shadow:0 0 16px #ffdc24b8; top:0; left:0; offset-path:inset(0 round 33px); offset-anchor:center; offset-distance:12.5%; }
 .transition-wordmark { width:155px;height:auto;margin-top:.8rem; }
 .workspace-transition h1 { font-size:clamp(1.45rem,5vw,2.1rem); letter-spacing:-.04em; line-height:1.15; font-weight:700; }
 .workspace-transition p { color:#d7d2f3;font-size:.92rem;line-height:1.5; }
@@ -73,9 +73,10 @@
   .auth-showcase-content { animation:auth-enter .7s cubic-bezier(.22,1,.36,1) both; }
   .auth-spinner { animation:auth-spin .85s linear infinite; }
   .transition-card { animation:auth-enter .4s ease-out both; }
-  .transition-orbit { animation:auth-spin 1.8s linear infinite; }
+  .transition-orbit:after { animation:auth-orbit 2.2s linear infinite; }
   .transition-progress span { animation:auth-progress 1.2s ease-in-out infinite; }
   @keyframes auth-enter { from { opacity:0; transform:translateY(10px); } to { opacity:1;transform:none; } }
   @keyframes auth-spin { to { transform:rotate(360deg); } }
+  @keyframes auth-orbit { from { offset-distance:12.5%; } to { offset-distance:112.5%; } }
   @keyframes auth-progress { 0% { transform:translateX(-100%); } 100% { transform:translateX(240%); } }
 }

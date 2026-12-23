@@ -4,7 +4,7 @@ import "./workspace.css";
 import "./portal.css";
 
 import { Files } from "./Files.jsx";
-import { PortalSidebar, PortalHeader, PortalMetrics, PortalEmpty, RecordHeading, SectionIcon } from "./PortalLayout.jsx";
+import { PortalSidebar, PortalHeader, PortalMetrics, PortalEmpty, RecordHeading, RecordList, SectionIcon } from "./PortalLayout.jsx";
 import { AuthShell, WorkspaceTransition, BusyIcon } from "./AuthExperience.jsx";
 import { Clock3, FileDown, MailPlus, Search, UserRound, Plus, Eye, EyeOff } from "lucide-react";
 const SopBuilder = lazy(() => import("./SopBuilder.jsx").then(({ SopBuilder }) => ({ default: SopBuilder })));
@@ -282,7 +282,7 @@ function LoginOrRegistration({ path, request = api, demo = false, token = locati
 
   return (
     <AuthShell demo={demo} mode={signup ? "signup" : invite ? "invite" : "login"}
-      title={staffInvite ? "Staff SOP invitation" : academicInvite ? "Academic supervisor invitation" : signup ? "Create student account" : "Log in"}
+      title={staffInvite ? "Staff SOP invitation" : academicInvite ? "University supervisor invitation" : signup ? "Create student account" : "Log in"}
       subtitle={signup ? "Set up your internship profile and access the company workspace." : invite ? "Accept your invitation to access AsheIntern." : "Welcome back. Enter your account details to continue."}>
         {staffInvite && <p>Set your password, then sign in with the email your supervisor invited.</p>}
         {!demo && path === "/login" && new URLSearchParams(location.search).get("password") === "updated" && (
@@ -329,7 +329,7 @@ function LoginOrRegistration({ path, request = api, demo = false, token = locati
         {academicInvite && (
           <>
             <p>
-              Already registered? Sign in to your academic account before
+              Already registered? Sign in to your university supervisor account before
               accepting.
             </p>
             <a
@@ -389,15 +389,15 @@ export const workspaceSectionLabels = {
   activities: "Daily activities",
   sops: "SOP library",
   logbook: "Logbook",
-  invite: "Academic supervisor",
+  invite: "University supervisor",
   "staff-invitations": "Invite staff",
   users: "Accounts",
 };
 
 const accountRoleLabels = {
   student: "Student",
-  sv_academic: "Academic / University supervisor",
-  sv_internship: "Internship supervisor",
+  sv_academic: "University supervisor",
+  sv_internship: "Ashe supervisor",
   staff: "Staff",
 };
 
@@ -685,7 +685,7 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
             </PortalEmpty>
           )}
 
-          {visibleRows.map((r) => (
+          <RecordList rows={visibleRows} tab={tab}>{(r) => (
             <article key={r[ids[tab]]}>
               <RecordHeading record={r} tab={tab} roleLabel={accountRoleLabels[r.role] || r.role} />
 
@@ -748,7 +748,7 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
                   </button>
                 )}
             </article>
-          ))}
+          )}</RecordList>
         </div>
       )}
 
