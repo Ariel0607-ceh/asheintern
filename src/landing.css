@@ -466,6 +466,14 @@
 .demo-action-dot.active { background:#d2a300; box-shadow:0 0 0 4px #eacc5230; }
 .demo-live-viewport [data-demo-target="true"] { outline:2px solid #d1a800!important; outline-offset:3px; }
 .demo-live-viewport .attendance-month > summary[data-demo-target="true"] { outline-offset:-3px; }
+@media(min-width:1200px) {
+  .landing-demo { grid-template-columns:minmax(0,1fr); }
+  .demo-guide { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:.8rem 1.5rem; }
+  .demo-flow { grid-column:1; }
+  .demo-steps { grid-column:1; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .demo-instructions { grid-column:2; grid-row:1 / span 2; border-top:0; border-left:1px solid #ffffff36; padding:0 0 0 1.5rem; align-self:center; }
+  .demo-live-viewport .portal-demo .portal-sidebar { min-height:clamp(27rem,60svh,40rem); }
+}
 @media(prefers-reduced-motion:no-preference) { .demo-action-dot.active { animation: demo-action-pulse 1.35s ease-in-out infinite; } @keyframes demo-action-pulse { 50% { box-shadow:0 0 0 7px #eacc5200; } } }
 .demo-window-bar { background:#eeecf8; }
 .landing-roles { background:#fff; }
