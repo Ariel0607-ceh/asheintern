@@ -301,11 +301,13 @@ export function WorkspaceWalkthrough() {
   async function play() {
     const id = ++run.current;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const advance = (ms) => new Promise((resolve) => setTimeout(resolve, reduced ? 20 : ms));
+    const advance = (ms) => new Promise((resolve) => setTimeout(resolve, reduced ? Math.min(ms, 180) : ms));
     setPlaying(true);
     viewport.current.scrollTop = 0;
     if (accepting) setOnboardingStage("invite");
-    setCursor(reduced ? null : { x: 20, y: 20, click: false });
+    setCursor({ x: 20, y: 63, click: false });
+    const previewBounds = frame.current.getBoundingClientRect();
+    if (previewBounds.top > innerHeight - 160 || previewBounds.bottom < 0) frame.current.scrollIntoView({ block: "start", behavior: "instant" });
     const pointAt = async (find, action) => {
       let element;
       for (let tries = 0; tries < 90 && id === run.current; tries += 1) {
@@ -329,12 +331,15 @@ export function WorkspaceWalkthrough() {
         viewport.current.scrollTop += rect.top - bounds.top - 35;
       rect = element.getBoundingClientRect();
       const stage = frame.current.getBoundingClientRect();
-      const position = { x: rect.left - stage.left + Math.min(rect.width / 2, 56), y: rect.top - stage.top + rect.height / 2 };
-      if (!reduced) setCursor({ ...position, moving: true, click: false });
+      const position = {
+        x: Math.max(bounds.left + 10, Math.min(rect.left + Math.min(rect.width / 2, 56), bounds.right - 25)) - stage.left,
+        y: Math.max(bounds.top + 8, Math.min(rect.top + Math.min(rect.height / 2, 35), bounds.bottom - 28)) - stage.top,
+      };
+      setCursor({ ...position, moving: !reduced, click: false });
       await advance(travelTime);
       if (id !== run.current) return;
       if (action) action(element);
-      if (!reduced) setCursor({ ...position, moving: false, click: Boolean(action) });
+      setCursor({ ...position, moving: false, click: Boolean(action) });
       await advance(actionPause);
     };
     const click = (element) => element.click();
@@ -489,6 +494,7 @@ export function WorkspaceWalkthrough() {
         await pointAt(() => articleButton(deleteTitle, "Delete SOP"), click);
         await pointAt('.workspace .paper [role="status"]');
       }
+      await advance(500);
     } finally {
       if (id === run.current) {
         setPlaying(false);

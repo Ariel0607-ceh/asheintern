@@ -5,7 +5,8 @@ import "./portal.css";
 
 import { Files } from "./Files.jsx";
 import { PortalSidebar, PortalHeader, PortalMetrics, PortalEmpty, RecordHeading, SectionIcon } from "./PortalLayout.jsx";
-import { Clock3, FileDown, MailPlus, Search, UserRound, Plus } from "lucide-react";
+import { AuthShell, WorkspaceTransition, BusyIcon } from "./AuthExperience.jsx";
+import { Clock3, FileDown, MailPlus, Search, UserRound, Plus, Eye, EyeOff } from "lucide-react";
 const SopBuilder = lazy(() => import("./SopBuilder.jsx").then(({ SopBuilder }) => ({ default: SopBuilder })));
 
 async function api(path, method = "GET", body) {
@@ -78,8 +79,16 @@ const labels = {
 
 function Fields({ names, values = {}, errors = {}, login = false, demo = false }) {
   const prefix = useId();
+  const [passwordVisible, setPasswordVisible] = useState(false);
 
-  return names.map((name) => (
+  return names.map((name) => name === "password" ? <div className="auth-password-field" key={name}>
+    <label htmlFor={prefix + "password-input"}>Password</label>
+    <span className="auth-password-wrap"><input id={prefix + "password-input"} name="password" type={passwordVisible ? "text" : "password"}
+      autoComplete={demo ? "off" : login ? "current-password" : "new-password"} required defaultValue={values.password ?? ""}
+      aria-invalid={errors.password ? true : undefined} aria-describedby={errors.password ? prefix + name : undefined} />
+      <button type="button" aria-label={passwordVisible ? "Hide password" : "Show password"} aria-pressed={passwordVisible} onClick={() => setPasswordVisible(value => !value)}>{passwordVisible ? <EyeOff size={19} aria-hidden="true"/> : <Eye size={19} aria-hidden="true"/>}</button></span>
+    {errors.password && <small id={prefix + name}>{errors.password}</small>}
+  </div> : (
     <label key={name}>
       {labels[name] || name[0].toUpperCase() + name.slice(1)}
 
@@ -186,6 +195,7 @@ function Form({ names, onSave, button, values, report, demo = false }) {
       />
 
       <button className="button glass" disabled={busy}>
+        {busy && <BusyIcon />}
         {busy ? (button === "Log in" ? "Signing in…" : "Saving…") : button}
       </button>
     </form>
@@ -201,16 +211,13 @@ function PasswordRecovery({ reset }) {
   }, [reset]);
 
   return (
-    <main id="content" className="workspace wrap">
-      <h1>{reset ? "Choose a new password" : "Forgot password"}</h1>
-      <div className="paper">
+    <AuthShell mode="recovery" title={reset ? "Choose a new password" : "Forgot password"} subtitle={reset ? "Set a new password to access your workspace." : "Enter your account email to receive a password reset link."}>
         {reset && !token ? (
           <p><a href="/forgot-password">Request a password reset link</a></p>
         ) : sent ? (
           <p role="status">If an active account uses that email, a reset link will arrive shortly.</p>
         ) : (
           <>
-            {!reset && <p>Enter your account email to receive a password reset link.</p>}
             <Form
               names={reset ? ["password"] : ["email"]}
               button={reset ? "Save new password" : "Send reset link"}
@@ -229,9 +236,8 @@ function PasswordRecovery({ reset }) {
         )}
         {message && <p role="alert">{message}</p>}
         {reset && message && <p><a href="/forgot-password">Request a new reset link</a></p>}
-        <p><a href="/login">Back to log in</a></p>
-      </div>
-    </main>
+        <div className="auth-links"><a href="/login">Back to log in</a></div>
+    </AuthShell>
   );
 }
 
@@ -243,8 +249,6 @@ export function Account({ path, ...options }) {
 
 function LoginOrRegistration({ path, request = api, demo = false, token = location.hash.slice(1), navigate = (url) => location.assign(url), demoLoginDestination = "/workspace?view=sops" }) {
   const [message, setMessage] = useState("");
-  const Container = demo ? "div" : "main";
-  const Title = demo ? "h3" : "h1";
 
   const signup = path === "/signup",
     academicInvite = path === "/invite",
@@ -277,14 +281,9 @@ function LoginOrRegistration({ path, request = api, demo = false, token = locati
   };
 
   return (
-    <Container id={demo ? undefined : "content"} className="workspace wrap">
-      <Title className={demo ? "workspace-demo-title" : undefined}>
-        {staffInvite ? "Staff SOP invitation" : academicInvite
-          ? "Academic supervisor invitation"
-          : signup ? "Create student account" : "Log in"}
-      </Title>
-
-      <div className="paper">
+    <AuthShell demo={demo} mode={signup ? "signup" : invite ? "invite" : "login"}
+      title={staffInvite ? "Staff SOP invitation" : academicInvite ? "Academic supervisor invitation" : signup ? "Create student account" : "Log in"}
+      subtitle={signup ? "Set up your internship profile and access the company workspace." : invite ? "Accept your invitation to access AsheIntern." : "Welcome back. Enter your account details to continue."}>
         {staffInvite && <p>Set your password, then sign in with the email your supervisor invited.</p>}
         {!demo && path === "/login" && new URLSearchParams(location.search).get("password") === "updated" && (
           <p role="status">Password updated. Log in with your new password.</p>
@@ -321,10 +320,11 @@ function LoginOrRegistration({ path, request = api, demo = false, token = locati
 
           onSave={save}
         />
-        {path === "/login" && <p><a href="/forgot-password" onClick={demo ? (event) => {
+        {path === "/login" && <div className="auth-links"><a href="/forgot-password" onClick={demo ? (event) => {
           event.preventDefault();
           setMessage("Password recovery is available from the live login page.");
-        } : undefined}>Forgot password?</a></p>}
+        } : undefined}>Forgot password?</a>{!demo && <a href="/signup">Create student account</a>}</div>}
+        {signup && <div className="auth-links"><span>Already registered?</span><a href="/login">Log in</a></div>}
 
         {academicInvite && (
           <>
@@ -361,10 +361,8 @@ function LoginOrRegistration({ path, request = api, demo = false, token = locati
             </button>
           </>
         )}
-      </div>
-
       {message && <p role="alert">{message}</p>}
-    </Container>
+    </AuthShell>
   );
 }
 
@@ -407,7 +405,8 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
   const Container = demo ? "div" : "main";
   const [attempt, retry] = useState(0),
     [startupError, setStartupError] = useState(""),
-    [listState, setListState] = useState("loading");
+    [listState, setListState] = useState("loading"),
+    [logoutState, setLogoutState] = useState("");
 
   const [actor, user] = useState(null),
     [students, list] = useState([]),
@@ -440,7 +439,7 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
   useEffect(() => {
     (async () => {
       try {
-        const me = await request("me");
+        const [me] = await Promise.all([request("me"), demo ? Promise.resolve() : new Promise(resolve => setTimeout(resolve, 400))]);
 
         setStartupError("");
 
@@ -500,26 +499,7 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
   }, [actor, url, refresh, request]);
 
   if (!actor)
-    return (
-      <Container id={demo ? undefined : "content"} className="workspace wrap">
-        {startupError ? (
-          <>
-            <p role="alert">{startupError}</p>
-            <button
-              className="glass"
-              onClick={() => {
-                setStartupError("");
-                retry((n) => n + 1);
-              }}
-            >
-              Retry
-            </button>
-          </>
-        ) : (
-          "Opening workspace…"
-        )}
-      </Container>
-    );
+    return <WorkspaceTransition demo={demo} error={startupError} onRetry={() => { setStartupError(""); retry(n => n + 1); }} />;
 
   const visibleRows = rows.filter(r => {
     if (tab === "sops") return [r.title, r.category, r.content].join(" ").toLowerCase().includes(search.toLowerCase());
@@ -578,16 +558,19 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
 
   return (
     <Container id={demo ? undefined : "content"} className={`workspace portal-workspace${demo ? " portal-demo" : ""}`}>
-      <div className="portal-layout">
+      <div className="portal-layout" inert={logoutState ? true : undefined}>
         <PortalSidebar actor={actor} roleLabel={accountRoleLabels[actor.role]} tabs={tabs} labels={workspaceSectionLabels} tab={tab}
           onTab={key => { if (tab !== key) setLink(""); open(key); }} dirty={sopDirty} demo={demo} tools={tools}
-          onLogout={() => {
+          onLogout={async () => {
             if (sopDirty && !confirm("You have an unsaved SOP draft. Log out and discard it?")) return;
-            change(async () => {
+            setLogoutState("pending");
+            try {
               await request("logout", "POST", {});
+              setLogoutState("done");
+              await new Promise(resolve => setTimeout(resolve, 400));
               leavingWorkspace.current = true;
               location.assign("/");
-            });
+            } catch (error) { setLogoutState(""); report(error.message); }
           }} />
       <div className={`portal-content portal-tab-${tab}`}>
       <PortalHeader actor={actor} roleLabel={accountRoleLabels[actor.role]} tab={tab} sectionLabel={workspaceSectionLabels[tab]} demo={demo} />
@@ -873,6 +856,7 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
       )}
       </div>
       </div>
+      {logoutState && <WorkspaceTransition leaving done={logoutState === "done"} />}
     </Container>
   );
 }

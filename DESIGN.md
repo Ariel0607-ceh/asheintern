@@ -85,4 +85,10 @@ Keep motion local to the action that triggered it. Use 120–160 ms colour or op
 
 ## Verification
 
+### Public entry pages and workspace transitions (23 December 2026)
+
+The navy and gold palette extends to a split-screen authentication experience, combining the existing SOP photography with a spacious form panel, clear focus states, password visibility control and action-specific feedback. The same composition adapts for student registration, password recovery and invitation acceptance. The landing page retains its SOP-first content and introduces a framed hero image, layered gradients, feature cards and a larger live workspace preview. Opening and closing the workspace use branded progress and completion states with reduced-motion alternatives. A shared install control uses the browser's native installation prompt when available and presents device-specific instructions otherwise. The public walkthrough uses the same workspace components, ensures the pointer remains in the visible demonstration frame and retains its position indicator in reduced-motion mode.
+
+Visual references: [shadcn authentication blocks](https://ui.shadcn.com/blocks), [Orbitly](https://github.com/mattantimatter/orbitly-template), [Flowbase](https://github.com/rajat318/Flowbase-landing). Installation behavior follows [MDN's beforeinstallprompt guidance](https://developer.mozilla.org/en-US/docs/Web/API/Window/beforeinstallprompt_event).
+
 Open the responsive preview at 360 × 800, 640 × 360, 768 × 1024, 1024 × 768 and 1440 × 900. Check the column transition, visibility of the clock and action, row alignment and absence of horizontal scrolling. For implementation, repeat with 200% text enlargement, keyboard-only navigation, long record names, mobile keyboards, iOS Safari and Android Chrome. Test page permissions and API access when each role’s screens exist.

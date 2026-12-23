@@ -1,6 +1,7 @@
 import React from "react";
 import { WorkspaceWalkthrough } from "./WorkspaceWalkthrough.jsx";
 import "./landing.css";
+import { GraduationCap, Users, BriefcaseBusiness, ShieldCheck, BookOpen, ClipboardList, FileText, ArrowRight, Play } from "lucide-react";
 
 const features = [
   {
@@ -21,28 +22,14 @@ const features = [
 ];
 
 const roles = [
-  ["Student", "Clock in and clock out, record your work, read the company SOPs, and download your own editable Word logbook."],
-  ["Academic supervisor", "Accept a student’s invitation to review their attendance and daily activities. You can also read the company SOPs."],
-  ["Internship supervisor", "Maintain the SOP library, invite staff, review student records, and deactivate accounts when access ends."],
-  ["Staff", "Accept an invitation to read company procedures and open supporting files in the SOP library."],
+  [GraduationCap, "Student", "Clock in and clock out, record your work, read the company SOPs, and download your own editable Word logbook."],
+  [Users, "Academic supervisor", "Accept a student’s invitation to review their attendance and daily activities. You can also read the company SOPs."],
+  [BriefcaseBusiness, "Internship supervisor", "Maintain the SOP library, invite staff, review student records, and deactivate accounts when access ends."],
+  [ShieldCheck, "Staff", "Accept an invitation to read company procedures and open supporting files in the SOP library."],
 ];
 
-const iconPaths = {
-  activity: "M8 6H5v15h14V6h-3m-8 6h8m-8 4h5M9 3h6v6H9z",
-  book: "M12 6a8 8 0 0 0-8-2v15a8 8 0 0 1 8 2m0-15a8 8 0 0 1 8-2v15a8 8 0 0 0-8 2m0-15v15",
-  document: "M6 3h8l4 4v14H6zm8 0v5h4M9 12h6m-6 4h6",
-  arrow: "M5 12h14m-6-6 6 6-6 6",
-  play: "m9 5 11 7-11 7z",
-};
-
-function Icon({ name }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65"
-      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={iconPaths[name]} />
-    </svg>
-  );
-}
+const icons = { activity:ClipboardList, book:BookOpen, document:FileText, arrow:ArrowRight, play:Play };
+function Icon({ name }) { const Component = icons[name]; return <Component strokeWidth={1.75} aria-hidden="true" />; }
 
 function Hero() {
   return (
@@ -61,6 +48,7 @@ function Hero() {
           </div>
         </div>
         <div className="landing-hero-visual" data-enter>
+          <div className="landing-photo-outline" aria-hidden="true" />
           <picture>
             <source media="(max-width: 680px)" srcSet="/sop-hero-640.webp" />
             <img src="/sop-hero-1080.webp" width="1080" height="608"
@@ -87,8 +75,9 @@ export function Landing({ footerBrand, installButton }) {
             </div>
             <div className="landing-features">
               {features.map(({ icon, title, text }) => (
-                <article key={title}>
+                <article key={title} className={`landing-feature-${icon}`}>
                   <span className="landing-feature-icon"><Icon name={icon} /></span>
+                  <span className="landing-feature-watermark" aria-hidden="true"><Icon name={icon} /></span>
                   <h3>{title}</h3>
                   <p>{text}</p>
                 </article>
@@ -103,7 +92,7 @@ export function Landing({ footerBrand, installButton }) {
               <h2 id="roles-title">Who uses AsheIntern?</h2>
             </div>
             <div className="landing-role-list">
-              {roles.map(([role, text]) => <article key={role}><h3>{role}</h3><p>{text}</p></article>)}
+              {roles.map(([RoleIcon, role, text]) => <article key={role}><span className="landing-role-icon"><RoleIcon strokeWidth={1.7} aria-hidden="true" /></span><h3>{role}</h3><p>{text}</p></article>)}
             </div>
             <div className="landing-actions">
               <a href="/signup" className="button glass">Create student account <Icon name="arrow" /></a>
