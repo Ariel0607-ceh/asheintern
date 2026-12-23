@@ -5,7 +5,7 @@ import "./portal.css";
 
 import { Files } from "./Files.jsx";
 import { PortalSidebar, PortalHeader, PortalMetrics, PortalEmpty, RecordHeading, RecordList, SectionIcon } from "./PortalLayout.jsx";
-import { AuthShell, WorkspaceTransition, BusyIcon } from "./AuthExperience.jsx";
+import { AuthShell, WorkspaceTransition, BusyIcon, waitForWorkspaceTransition } from "./AuthExperience.jsx";
 import { Clock3, FileDown, MailPlus, Search, UserRound, Plus, Eye, EyeOff } from "lucide-react";
 const SopBuilder = lazy(() => import("./SopBuilder.jsx").then(({ SopBuilder }) => ({ default: SopBuilder })));
 
@@ -30,7 +30,7 @@ async function api(path, method = "GET", body) {
 
       409: "This record already exists or has changed.",
 
-      410: "This invitation has expired or was already used.",
+      410: path === "accept-staff" ? "This staff invitation was already used, replaced or is no longer available. Sign in if you have already joined." : "This invitation has expired or was already used.",
 
       429: "Too many attempts. Try again later.",
       503: "Password recovery is temporarily unavailable. Try again later.",
@@ -93,8 +93,8 @@ function Fields({ names, values = {}, errors = {}, login = false, demo = false }
       {labels[name] || name[0].toUpperCase() + name.slice(1)}
 
       {name === "status" ? (
-        <select name={name} defaultValue={values[name] || "Present"}>
-          {["Present", "Late", "Absent", "Leave"].map((s) => (
+        <select name={name} defaultValue={values[name] === "Late" ? "Present" : values[name] || "Present"}>
+          {["Present", "Absent", "Leave"].map((s) => (
             <option key={s}>{s}</option>
           ))}
         </select>
@@ -284,7 +284,7 @@ function LoginOrRegistration({ path, request = api, demo = false, token = locati
     <AuthShell demo={demo} mode={signup ? "signup" : invite ? "invite" : "login"}
       title={staffInvite ? "Staff SOP invitation" : academicInvite ? "University supervisor invitation" : signup ? "Create student account" : "Log in"}
       subtitle={signup ? "Set up your internship profile and access the company workspace." : invite ? "Accept your invitation to access AsheIntern." : "Welcome back. Enter your account details to continue."}>
-        {staffInvite && <p>Set your password, then sign in with the email your supervisor invited.</p>}
+        {staffInvite && <p>Set your password, then sign in with the email your supervisor invited. Your invitation has no expiry before acceptance.</p>}
         {!demo && path === "/login" && new URLSearchParams(location.search).get("password") === "updated" && (
           <p role="status">Password updated. Log in with your new password.</p>
         )}
@@ -325,6 +325,7 @@ function LoginOrRegistration({ path, request = api, demo = false, token = locati
           setMessage("Password recovery is available from the live login page.");
         } : undefined}>Forgot password?</a>{!demo && <a href="/signup">Create student account</a>}</div>}
         {signup && <div className="auth-links"><span>Already registered?</span><a href="/login">Log in</a></div>}
+        {staffInvite && <div className="auth-links"><span>Already joined?</span><a href="/login?view=sops" onClick={demo ? event => { event.preventDefault(); navigate("/login"); } : undefined}>Log in to the SOP library</a></div>}
 
         {academicInvite && (
           <>
@@ -439,7 +440,7 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
   useEffect(() => {
     (async () => {
       try {
-        const [me] = await Promise.all([request("me"), demo ? Promise.resolve() : new Promise(resolve => setTimeout(resolve, 400))]);
+        const [me] = await Promise.all([request("me"), demo ? Promise.resolve() : waitForWorkspaceTransition()]);
 
         setStartupError("");
 
@@ -565,7 +566,7 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
             if (sopDirty && !confirm("You have an unsaved SOP draft. Log out and discard it?")) return;
             setLogoutState("pending");
             try {
-              await request("logout", "POST", {});
+              await Promise.all([request("logout", "POST", {}), waitForWorkspaceTransition()]);
               setLogoutState("done");
               await new Promise(resolve => setTimeout(resolve, 400));
               leavingWorkspace.current = true;
@@ -595,6 +596,7 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
       {tab === "attendance" && student && (
         <div className="clock-panel">
           <div className="portal-clock-heading"><Clock3 size={24} aria-hidden="true" /><h3>Today · Kuala Lumpur</h3></div>
+          <p className="clock-schedule">Working hours: 9:00 AM – 6:00 PM. Clocking in after 9:00 AM is automatically marked Late.</p>
 
           <p>
             {current?.check_out
@@ -609,29 +611,20 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
               {(current.check_out || current.check_in).slice(0, 5)}
             </strong>
           )}
+          {current && <p className="clock-status">Status: <strong>{current.status}</strong></p>}
 
           {!current?.check_out && (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
 
-                const form = e.currentTarget;
-
                 change(() =>
                   request(base + "clock", "POST", {
                     action: current?.check_in ? "out" : "in",
-
-                    status: form.elements.status?.value || current?.status,
                   }),
                 );
               }}
             >
-              {current?.check_in ? (
-                <p>{current.status}</p>
-              ) : (
-                <Fields names={["status"]} />
-              )}
-
               <button className="button glass">
                 {current?.check_in ? "Clock out" : "Clock in"}
               </button>
@@ -755,6 +748,7 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
       {forms[tab] && canEdit && tab !== "sops" && (
         <div className="paper portal-form-card">
           <div className="portal-form-heading"><span><Plus size={23} aria-hidden="true" /></span><h3>{edit ? "Edit record" : "Add record"}</h3></div>
+          {tab === "attendance" && <p className="attendance-policy">Enter your actual clock times. Present records are automatically marked Late when clock-in is after 9:00 AM. Select Absent or Leave when applicable.</p>}
 
           <Form
             key={tab + String(edit?.[ids[tab]])}
@@ -812,9 +806,9 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
       )}
 
       {(tab === "invite" || tab === "staff-invitations") && (
-        <div className="paper portal-action-card"><div className="portal-form-heading"><span><MailPlus size={25} aria-hidden="true" /></span><div><h3>{tab === "invite" ? "Invite your university supervisor" : "Invite staff"}</h3><p>Share a secure single-use invitation link.</p></div></div>
+        <div className="paper portal-action-card"><div className="portal-form-heading"><span><MailPlus size={25} aria-hidden="true" /></span><div><h3>{tab === "invite" ? "Invite your university supervisor" : "Invite staff"}</h3><p>{tab === "staff-invitations" ? "Share a single-use invitation link with no expiry." : "Share a secure single-use invitation link."}</p></div></div>
           {tab === "staff-invitations" && (
-            <p>Invite a staff member to read SOPs and open their attachments. Share the single-use link with the person whose email you enter.</p>
+            <p>Invite a staff member to read SOPs and open their attachments. The link stays valid until accepted or replaced. After joining, staff can log in whenever they need access.</p>
           )}
           <Form
             key={tab}
@@ -834,7 +828,7 @@ export function Workspace({ request = api, demo = false, initialTab = demo ? "so
 
           {link && (
             <label>
-              Invitation link (72 hours)
+              {tab === "staff-invitations" ? "Invitation link (no expiry)" : "Invitation link (72 hours)"}
               <input readOnly value={link} />
               <button
                 onClick={() => {

@@ -88,9 +88,9 @@ function sampleWorkspace(role, profiles, records) {
     if (path === "students/1/clock" && method === "POST") {
       const current = attendance.find(row => row.date === day());
       if (data.action === "in" && !current) attendance.unshift({
-        attendance_id: 2, date: day(), status: data.status, check_in: "08:42", time_source: "Server clock",
+        attendance_id: 2, date: day(), status: "Late", check_in: "09:12", time_source: "Server clock",
       });
-      else if (current && data.action === "out") current.check_out = "17:30";
+      else if (current && data.action === "out") current.check_out = "18:00";
       return;
     }
     if (path === "students/1/activities" && method === "POST") {
@@ -134,12 +134,12 @@ function sampleRequests() {
     ]),
     attendance: [{
       attendance_id: 1, date: previousDay.toISOString().slice(0, 10), status: "Present",
-      check_in: "08:30", check_out: "17:30", time_source: "Server clock",
-    }, { attendance_id: 3, date: previousMonth.toISOString().slice(0, 10), status: "Late", check_in: "09:05", check_out: "17:30", time_source: "Server clock" }],
+      check_in: "08:30", check_out: "18:00", time_source: "Server clock",
+    }, { attendance_id: 3, date: previousMonth.toISOString().slice(0, 10), status: "Late", check_in: "09:05", check_out: "18:00", time_source: "Server clock" }],
     activities: [{
       activity_id: 1, date: day(), title: "Review book orders",
       description: "Matched the order list against stock records.", hours_spent: 1,
-    }],
+    }, { activity_id: 2, date: previousMonth.toISOString().slice(0, 10), title: "Prepare stock report", description: "Checked inventory and prepared the monthly report.", hours_spent: 2 }],
   };
   function account(profile, acceptPath) {
     return async (path, method, data) => {
@@ -205,10 +205,10 @@ function sampleRequests() {
 
 const steps = [
   { tab: "sops", title: "Find a company procedure", text: "Search the SOP library by task or category, then read the procedure on the page." },
-  { tab: "attendance", title: "Record your attendance", text: "Choose a status and clock in, then clock out. Open a previous month's attendance tray to review dates and weekdays." },
-  { tab: "activities", title: "Save a daily activity", text: "Enter the date, task, description, and hours. You can attach photos to saved activities in your account." },
+  { tab: "attendance", title: "Record your attendance", text: "Clock in and clock out during the 9 AM to 6 PM workday. The system automatically marks clock-in after 9 AM as Late. Expand a previous month to review your records." },
+  { tab: "activities", title: "Save a daily activity", text: "Enter the date, task, description, and hours. Expand a previous month to review saved activities. You can attach photos to saved activities in your account." },
   { tab: "logbook", title: "Choose your export dates", text: "Select a date range for an editable Word logbook with your attendance, activities, and photos." },
-  { tab: "staff-invitations", flow: "staff", role: "sv_internship", title: "Invite a staff member", text: "Open Invite staff, enter their email, create an invitation and copy the single-use link to share with them." },
+  { tab: "staff-invitations", flow: "staff", role: "sv_internship", title: "Invite a staff member", text: "Open Invite staff, enter their email and copy the invitation link. It has no expiry before acceptance, and registered staff can sign in whenever needed." },
   { tab: "staff-accept", flow: "staff", role: "staff", account: "staff", label: "Accept invitation", title: "Create the staff account", text: "Open the invitation, enter a name and password, then log in with the invited email." },
   { tab: "staff-sops", flow: "staff", role: "staff", label: "Staff SOP access", title: "Read company procedures", text: "Staff land in the SOP library. Search a procedure, see images and watch videos under the relevant steps. Extra reference files are available in Attachments." },
   { tab: "invite", flow: "academic", role: "student", label: "Invite supervisor", title: "Invite your university supervisor", text: "Open University supervisor, enter their email and create an invitation. Copy the link and send it directly to your supervisor, for example through WhatsApp." },
@@ -226,8 +226,8 @@ const flows = [
   ["internship", "Student"], ["supervisor", "Ashe supervisor"], ["academic", "University supervisor"], ["staff", "Staff"],
 ];
 const tabFor = step => step.workspaceTab || (step.role === "staff" ? "sops" : step.tab);
-const travelTime = 1000;
-const actionPause = 480;
+const travelTime = 1900;
+const actionPause = 900;
 
 function setInput(input, value) {
   if (input.isContentEditable) {
@@ -315,7 +315,7 @@ export function WorkspaceWalkthrough() {
   async function play() {
     const id = ++run.current;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const advance = (ms) => new Promise((resolve) => setTimeout(resolve, reduced ? Math.min(ms, 180) : ms));
+    const advance = (ms) => new Promise((resolve) => setTimeout(resolve, reduced ? Math.min(ms, 800) : ms));
     setPlaying(true);
     setActionText("Opening the sample screen…");
     viewport.current.scrollTop = 0;
@@ -427,10 +427,11 @@ export function WorkspaceWalkthrough() {
         await pointAt('input[name="sop-search"]', type("Order processing"));
         await pointAt(".workspace article h3");
       } else if (step.tab === "attendance") {
-        await pointAt('.clock-panel select[name="status"]', element => { element.value = "Present"; element.dispatchEvent(new Event("change", { bubbles: true })); }, "Choose Present as your attendance status");
+        await pointAt('.clock-panel .clock-schedule', undefined, "Working hours are 9 AM to 6 PM; Late is calculated automatically");
         const clockIn = () => [...viewport.current.querySelectorAll(".clock-panel button")]
           .find((button) => button.textContent.trim() === "Clock in");
         await pointAt(clockIn, click, "Clock in to record your start time");
+        await pointAt('.clock-panel .clock-status', undefined, "The sample 9:12 AM arrival is automatically marked Late");
         await pointAt(() => [...viewport.current.querySelectorAll(".clock-panel button")].find(button => button.textContent.trim() === "Clock out"), click, "Clock out to record your finish time");
         await pointAt(() => viewport.current.querySelector(".attendance-month:not([open]) > summary"), click, "Expand a previous month of attendance history");
         await pointAt(() => viewport.current.querySelector(".attendance-month:last-child[open] .attendance-weekday"), undefined, "Review the date and weekday");
@@ -438,6 +439,8 @@ export function WorkspaceWalkthrough() {
         for (const [field, value] of [["date", day()], ["title", "Check incoming orders"], ["description", "Reviewed quantities before confirming the delivery."], ["hours_spent", "1"]])
           await pointAt(`[name="${field}"]`, type(value));
         await pointAt('.workspace form button[type="submit"], .workspace form .button', click);
+        await pointAt(() => viewport.current.querySelector('.activity-month:not([open]) > summary'), click, "Expand a previous month of activities");
+        await pointAt(() => viewport.current.querySelector('.activity-month:last-child[open] article h3'), undefined, "Review a saved activity from the previous month");
       } else if (step.tab === "logbook") {
         await pointAt('input[name="from"]', type(day()));
         await pointAt('input[name="to"]', type(day()));
@@ -469,6 +472,8 @@ export function WorkspaceWalkthrough() {
         if (workspaceTab === "activities") {
           await pointAt(() => article("Review book orders")?.querySelector("details:not([open]) summary"), click);
           await pointAt(() => article("Review book orders")?.querySelector("details[open] a"));
+          await pointAt(() => viewport.current.querySelector('.activity-month:not([open]) > summary'), click, "Expand a previous month of activities");
+          await pointAt(() => viewport.current.querySelector('.activity-month:last-child[open] article h3'), undefined, "Review the previous month's activity");
         }
       } else if (step.tab === "owner-create") {
         await search("");

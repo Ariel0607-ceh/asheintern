@@ -88,20 +88,20 @@
 .portal-sop-list article .sop-content > *:first-child { margin-top:0; }
 .portal-record-list details { border:1px solid var(--portal-line); border-radius:8px; padding:0 .75rem; margin-block:.75rem; background:white; }
 .portal-record-list summary { color:#5b4f98; font-weight:650; font-size:.84rem; }
-.attendance-months { display:grid; gap:.75rem; }
-.portal-record-list details.attendance-month { padding:0; margin:0; border-radius:12px; overflow:clip; }
-.portal-record-list .attendance-month > summary { display:flex; align-items:center; gap:.75rem; padding:.85rem; list-style:none; background:#f4f3fa; color:#211946; min-height:60px; }
-.attendance-month > summary::-webkit-details-marker { display:none; }
-.attendance-month > summary:focus-visible { outline-offset:-3px; }
-.attendance-month-icon { display:grid; place-items:center; background:#e8e5f7; color:#5b4f98; width:38px; height:38px; border-radius:10px; flex-shrink:0; }
-.attendance-month-name { display:grid; flex:1; font-size:.96rem; font-weight:750; gap:.15rem; }
-.attendance-month-name small { font-size:.75rem; color:var(--portal-muted); font-weight:600; }
-.attendance-month-chevron { color:#625694; margin-left:auto; transition:transform .2s ease; }
-.attendance-month[open] .attendance-month-chevron { transform:rotate(90deg); }
-.attendance-month-records { padding:.15rem .85rem .75rem; }
+.record-months { display:grid; gap:.75rem; }
+.portal-record-list details.record-month { padding:0; margin:0; border-radius:12px; overflow:clip; }
+.portal-record-list .record-month > summary { display:flex; align-items:center; gap:.75rem; padding:.85rem; list-style:none; background:#f4f3fa; color:#211946; min-height:60px; }
+.record-month > summary::-webkit-details-marker { display:none; }
+.record-month > summary:focus-visible { outline-offset:-3px; }
+.record-month-icon { display:grid; place-items:center; background:#e8e5f7; color:#5b4f98; width:38px; height:38px; border-radius:10px; flex-shrink:0; }
+.record-month-name { display:grid; flex:1; font-size:.96rem; font-weight:750; gap:.15rem; }
+.record-month-name small { font-size:.75rem; color:var(--portal-muted); font-weight:600; }
+.record-month-chevron { color:#625694; margin-left:auto; transition:transform .2s ease; }
+.record-month[open] .record-month-chevron { transform:rotate(90deg); }
+.record-month-records { padding:.15rem .85rem .75rem; }
 .attendance-date { display:flex; flex-wrap:wrap; align-items:center; gap:.2rem .5rem; }
 .attendance-weekday { display:inline-block; padding:.13rem .4rem; background:#eeedf7; color:#51478a; border-radius:5px; font-size:.72rem; font-weight:650; }
-@media (prefers-reduced-motion:reduce) { .attendance-month-chevron { transition:none; } }
+@media (prefers-reduced-motion:reduce) { .record-month-chevron { transition:none; } }
 .portal-empty { text-align:center; min-height:130px; color:var(--portal-muted); display:grid; place-content:center; justify-items:center; gap:.5rem; padding:1rem; }
 .portal-empty svg { color:#b4abd7; }
 .portal-empty p { margin:0!important; font-size:.86rem; }
@@ -127,6 +127,10 @@
 .portal-clock-heading { display:flex; align-items:center; gap:.6rem; color:#f9e491; }
 .portal-clock-heading h3 { font-size:1.1rem; margin:0; color:white; }
 .portal-workspace .clock-panel > p { color:#d7d2f3; font-size:.9rem; }
+.portal-workspace .clock-panel .clock-schedule { margin:.65rem 0; padding:.6rem .7rem; border:1px solid #ffffff25; border-radius:8px; background:#ffffff0c; color:#f6ebc2; font-size:.82rem; line-height:1.4; }
+.portal-workspace .clock-panel .clock-status { color:#fff; margin:.4rem 0 .65rem; }
+.clock-status strong { color:var(--gold); }
+.attendance-policy { color:var(--portal-muted); font-size:.84rem; line-height:1.4; margin:.65rem 0; }
 .portal-workspace .clock-panel .recorded-time { font-size:clamp(3rem,8vw,5rem); margin:.3rem 0 1rem; }
 .portal-workspace .clock-panel form { max-width:none; }
 .portal-workspace .clock-panel label { max-width:none; }

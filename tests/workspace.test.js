@@ -128,6 +128,8 @@ test("authenticated student and supervisor workflows on isolated PostgreSQL", as
     action: "out",
     status: "Late",
   }).expect(204);
+  const clockRecord = (await student.get("/api/" + base + "attendance").expect(200)).body.find(row => row.time_source === "Server clock");
+  assert.equal(clockRecord.status, clockRecord.check_in > "09:00:00" ? "Late" : "Present");
   const entry = {
     date: "2026-12-11",
     title: "Order review",
@@ -198,6 +200,7 @@ test("authenticated student and supervisor workflows on isolated PostgreSQL", as
   await staffAction(owner, "staff-invitations", { email: "account0@example.test" }).expect(409);
   const firstStaffInvite = await staffAction(owner, "staff-invitations", { email: staffEmail }).expect(201);
   const latestStaffInvite = await staffAction(owner, "staff-invitations", { email: staffEmail.toUpperCase() }).expect(201);
+  assert.equal((await db.query("SELECT expires_at::text AS expiry FROM staff_invites WHERE email=$1", [staffEmail])).rows[0].expiry, "infinity");
   assert.equal(new URL(latestStaffInvite.body.link).origin, productionOrigin);
   const staffDetails = { name: "Dummy staff", password: staffPassword };
   const acceptStaff = { ...staffDetails, token: new URL(latestStaffInvite.body.link).hash.slice(1) };
@@ -205,6 +208,7 @@ test("authenticated student and supervisor workflows on isolated PostgreSQL", as
     ...staffDetails, token: new URL(firstStaffInvite.body.link).hash.slice(1),
   }).expect(410);
   await staffAction(request(app), "accept-staff", { ...acceptStaff, role: "sv_internship" }).expect(400);
+  await db.query("UPDATE staff_invites SET expires_at=now()-interval '30 days' WHERE email=$1", [staffEmail]);
   await staffAction(request(app), "accept-staff", acceptStaff).expect(204);
   await staffAction(request(app), "accept-staff", acceptStaff).expect(410);
   const staff = request.agent(app);
@@ -320,6 +324,9 @@ test("authenticated student and supervisor workflows on isolated PostgreSQL", as
     check_out: null,
   };
   await action(student, base + "attendance", manual).expect(204);
+  await action(student, base + "attendance", { ...manual, date: "2020-01-02", status: "Present", check_in: "09:00:01" }).expect(204);
+  await action(student, base + "attendance", { ...manual, date: "2020-01-03", status: "Present", check_in: "08:59" }).expect(204);
+  await action(student, base + "attendance", { ...manual, date: "2020-01-04", status: "Leave", check_in: null }).expect(204);
   const history = (
     await unlinked.get("/api/" + base + "attendance").expect(200)
   ).body;
@@ -328,6 +335,10 @@ test("authenticated student and supervisor workflows on isolated PostgreSQL", as
     "Manual entry",
   );
   assert.ok(history.some((r) => r.time_source === "Server clock"));
+  assert.equal(history.find(r => r.date === "2020-01-01").status, "Present");
+  assert.equal(history.find(r => r.date === "2020-01-02").status, "Late");
+  assert.equal(history.find(r => r.date === "2020-01-03").status, "Present");
+  assert.equal(history.find(r => r.date === "2020-01-04").status, "Leave");
   const reserve =
     "INSERT INTO attachments(sop_id,uploaded_by,pathname,filename,media_type,size_bytes) VALUES(1,1,$1,'sample.mp4','video/mp4',$2)";
   for (let i = 0; i < 5; i++)

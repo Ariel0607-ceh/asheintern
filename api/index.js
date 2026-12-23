@@ -310,7 +310,7 @@ export function createApp(db, store, { loadActivityPhoto = readActivityPhoto, lo
         `UPDATE staff_invites SET accepted_at=now()
          FROM users AS supervisor
          WHERE staff_invites.token_digest=$1 AND staff_invites.accepted_at IS NULL
-           AND staff_invites.expires_at>now() AND supervisor.user_id=staff_invites.invited_by
+           AND supervisor.user_id=staff_invites.invited_by
            AND supervisor.role='sv_internship' AND supervisor.deactivated_at IS NULL
          RETURNING staff_invites.email, supervisor.qa_account`,
         [tokenDigest],
@@ -344,7 +344,7 @@ export function createApp(db, store, { loadActivityPhoto = readActivityPhoto, lo
     const link = new URL("/staff-invite#" + token, req.get("Origin")).href;
     const invite = await db.query(
       `INSERT INTO staff_invites(email,token_digest,invited_by,expires_at)
-       SELECT $1,$2,$3,now()+interval '72 hours'
+       SELECT $1,$2,$3,'infinity'::timestamptz
        WHERE NOT EXISTS (SELECT 1 FROM users WHERE email=$1)
        ON CONFLICT(email) DO UPDATE SET token_digest=excluded.token_digest,
          invited_by=excluded.invited_by,expires_at=excluded.expires_at
@@ -447,7 +447,13 @@ export function createApp(db, store, { loadActivityPhoto = readActivityPhoto, lo
                     check_out: clock,
                   })
             ).parse(req.body);
-            if (resource === "attendance") v.time_source = "Manual entry";
+            if (resource === "attendance") {
+              if (v.status === "Present" || v.status === "Late") {
+                const start = v.check_in?.length === 5 ? v.check_in + ":00" : v.check_in;
+                v.status = start && start > "09:00:00" ? "Late" : "Present";
+              }
+              v.time_source = "Manual entry";
+            }
             const fields = Object.keys(v),
               values = Object.values(v);
             if (method === "post")
@@ -469,18 +475,17 @@ export function createApp(db, store, { loadActivityPhoto = readActivityPhoto, lo
   }
   app.post("/api/students/:id/clock", async (req, res) => {
     const v = z
-      .object({ action: z.enum(["in", "out"]), status })
+      .object({ action: z.enum(["in", "out"]), status: status.optional() })
       .parse(req.body);
     const now = "(now() AT TIME ZONE 'Asia/Kuala_Lumpur')";
     const query =
       v.action === "in"
-        ? `INSERT INTO attendance(student_id,date,check_in,status,time_source) VALUES($1,${now}::date,${now}::time(0),$2,'Server clock')`
+        ? `INSERT INTO attendance(student_id,date,check_in,status,time_source)
+           VALUES($1,${now}::date,${now}::time(0),CASE WHEN ${now}::time(0)>TIME '09:00:00' THEN 'Late' ELSE 'Present' END,'Server clock')`
         : `UPDATE attendance SET check_out=${now}::time(0) WHERE student_id=$1 AND date=${now}::date AND check_in IS NOT NULL AND check_out IS NULL`;
     const result = await db.query(
       query,
-      v.action === "in"
-        ? [req.student.student_id, v.status]
-        : [req.student.student_id],
+      [req.student.student_id],
     );
     if (!result.rowCount) fail(409);
     res.sendStatus(204);

@@ -249,7 +249,7 @@
 }
 .walkthrough-cursor {
   filter: drop-shadow(0 1px 3px #100d3966);
-  transition: transform var(--cursor-travel) cubic-bezier(.24, .74, .24, 1);
+  transition: transform var(--cursor-travel) cubic-bezier(.42, 0, .32, 1);
 }
 .walkthrough-trail {
   width: .36rem;
@@ -257,17 +257,17 @@
   border-radius: 50%;
   background: #b97500;
   opacity: 0;
-  transition: transform var(--cursor-travel) cubic-bezier(.24, .74, .24, 1) 75ms, opacity 160ms ease;
+  transition: transform var(--cursor-travel) cubic-bezier(.42, 0, .32, 1) 120ms, opacity 240ms ease;
 }
 .walkthrough-trail:nth-child(2) {
   width: .25rem;
   height: .25rem;
   transition-delay: 145ms, 0ms;
 }
-.walkthrough-trail:nth-child(1) { width:.52rem;height:.52rem; background:#f4c900; transition-delay:65ms,0ms; }
-.walkthrough-trail:nth-child(2) { width:.42rem;height:.42rem; background:#e4b500; transition-delay:130ms,0ms; }
-.walkthrough-trail:nth-child(3) { width:.32rem;height:.32rem; transition-delay:195ms,0ms; }
-.walkthrough-trail:nth-child(4) { width:.24rem;height:.24rem; transition-delay:260ms,0ms; }
+.walkthrough-trail:nth-child(1) { width:.52rem;height:.52rem; background:#f4c900; transition-delay:120ms,0ms; }
+.walkthrough-trail:nth-child(2) { width:.42rem;height:.42rem; background:#e4b500; transition-delay:240ms,0ms; }
+.walkthrough-trail:nth-child(3) { width:.32rem;height:.32rem; transition-delay:360ms,0ms; }
+.walkthrough-trail:nth-child(4) { width:.24rem;height:.24rem; transition-delay:480ms,0ms; }
 .walkthrough-pointer[data-moving="true"] .walkthrough-trail:nth-child(1) { opacity: .9; }
 .walkthrough-pointer[data-moving="true"] .walkthrough-trail:nth-child(2) { opacity: .68; }
 .walkthrough-pointer[data-moving="true"] .walkthrough-trail:nth-child(3) { opacity: .46; }
@@ -465,7 +465,7 @@
 .demo-action-dot { width:8px;height:8px;flex-shrink:0;border-radius:50%;background:#8f80b1; }
 .demo-action-dot.active { background:#d2a300; box-shadow:0 0 0 4px #eacc5230; }
 .demo-live-viewport [data-demo-target="true"] { outline:2px solid #d1a800!important; outline-offset:3px; }
-.demo-live-viewport .attendance-month > summary[data-demo-target="true"] { outline-offset:-3px; }
+.demo-live-viewport .record-month > summary[data-demo-target="true"] { outline-offset:-3px; }
 @media(min-width:1200px) {
   .landing-demo { grid-template-columns:minmax(0,1fr); }
   .demo-guide { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:.8rem 1.5rem; }

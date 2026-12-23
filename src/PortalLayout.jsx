@@ -78,17 +78,17 @@ const weekdayFormat = new Intl.DateTimeFormat("en-MY", { weekday: "long", timeZo
 const monthFormat = new Intl.DateTimeFormat("en-MY", { month: "long", year: "numeric", timeZone: "UTC" });
 
 export function RecordList({ rows, tab, children }) {
-  if (tab !== "attendance") return rows.map(children);
+  if (!["attendance", "activities"].includes(tab)) return rows.map(children);
   const months = new Map();
   for (const record of [...rows].sort((a, b) => b.date.localeCompare(a.date))) {
     const month = record.date.slice(0, 7);
     if (!months.has(month)) months.set(month, []);
     months.get(month).push(record);
   }
-  return <div className="attendance-months">{[...months].map(([month, records], index) => (
-    <details className="attendance-month" key={month} open={index === 0}>
-      <summary><span className="attendance-month-icon"><CalendarDays size={20} aria-hidden="true" /></span><span className="attendance-month-name">{monthFormat.format(new Date(`${month}-01T00:00:00Z`))}<small>{records.length} {records.length === 1 ? "record" : "records"}</small></span><ChevronRight className="attendance-month-chevron" size={20} aria-hidden="true" /></summary>
-      <div className="attendance-month-records">{records.map(children)}</div>
+  return <div className="record-months">{[...months].map(([month, records], index) => (
+    <details className={`record-month ${tab === "attendance" ? "attendance-month" : "activity-month"}`} key={month} open={index === 0}>
+      <summary><span className="record-month-icon"><CalendarDays size={20} aria-hidden="true" /></span><span className="record-month-name">{monthFormat.format(new Date(`${month}-01T00:00:00Z`))}<small>{records.length} {records.length === 1 ? "record" : "records"}</small></span><ChevronRight className="record-month-chevron" size={20} aria-hidden="true" /></summary>
+      <div className="record-month-records">{records.map(children)}</div>
     </details>
   ))}</div>;
 }
@@ -101,7 +101,7 @@ export function RecordHeading({ record, tab, roleLabel }) {
     <div className="portal-record-heading"><div className="portal-record-icon"><CalendarCheck size={21} aria-hidden="true" /></div><div><div className="attendance-date"><h3>{r.date}</h3><span className="attendance-weekday">{weekdayFormat.format(new Date(`${r.date}T00:00:00Z`))}</span></div><small>{r.time_source || "Attendance record"}</small></div><span className={`portal-pill ${status || "neutral"}`}>{r.status || "Recorded"}</span></div>
     <div className="portal-attendance-values"><div><span>Clock in</span><strong>{time(r.check_in)}</strong></div><div><span>Clock out</span><strong>{time(r.check_out)}</strong></div></div>{r.remarks && <p className="portal-record-description">{r.remarks}</p>}
   </>;
-  if(tab === "activities") return <><div className="portal-record-heading"><div className="portal-record-icon"><ClipboardList size={21} aria-hidden="true" /></div><div><h3>{r.title}</h3><small>{r.date}</small></div><span className="portal-pill hours"><Clock3 size={14} aria-hidden="true" />{r.hours_spent} h</span></div><p className="portal-record-description">{r.description}</p></>;
+  if(tab === "activities") return <><div className="portal-record-heading"><div className="portal-record-icon"><ClipboardList size={21} aria-hidden="true" /></div><div><h3>{r.title}</h3><div className="attendance-date"><small>{r.date}</small><span className="attendance-weekday">{weekdayFormat.format(new Date(`${r.date}T00:00:00Z`))}</span></div></div><span className="portal-pill hours"><Clock3 size={14} aria-hidden="true" />{r.hours_spent} h</span></div><p className="portal-record-description">{r.description}</p></>;
   if(tab === "sops") return <div className="portal-record-heading"><div className="portal-record-icon sop-record-icon"><BookOpen size={23} aria-hidden="true" /></div><div><h3>{r.title}</h3><p className="sop-category portal-category">{r.category}</p></div></div>;
   return <div className="portal-record-heading"><div className="portal-record-icon portal-user-icon">{initials(r.name)}</div><div><h3>{r.name}</h3><small>{r.email}</small><span className="portal-role-tag">{roleLabel}</span></div><span className={`portal-pill ${r.deactivated_at ? "neutral" : "present"}`}>{r.deactivated_at ? "Inactive" : "Active"}</span></div>;
 }
